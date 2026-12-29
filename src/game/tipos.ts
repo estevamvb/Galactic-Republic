@@ -1,7 +1,7 @@
 /** Tipos do domínio. Nada aqui depende de React ou de boardgame.io. */
 
 export type JogadorId = string;
-export type Categoria = 'militar' | 'economia' | 'ciencia' | 'diplomacia';
+export type Categoria = 'militar' | 'economia' | 'ciencia' | 'social';
 
 export interface Projeto {
   id: string;

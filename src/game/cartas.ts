@@ -4,7 +4,7 @@ export const CATEGORIAS: Record<Categoria, string> = {
   militar: 'Militar',
   economia: 'Economia',
   ciencia: 'Ciência',
-  diplomacia: 'Diplomacia',
+  social: 'Social',
 };
 
 /** Os bônus formam um ciclo: cada Projeto ajuda o seguinte, e o último ajuda o primeiro. */
@@ -18,9 +18,9 @@ const LISTA: [id: string, nome: string, categoria: Categoria][] = [
   ['terraformacao', 'Terraformação Severa', 'ciencia'],
   ['energia-infinita', 'Energia Infinita', 'ciencia'],
   ['teleporte', 'Teleporte', 'ciencia'],
-  ['renda-universal', 'Lei da Garantia de Renda Universal', 'diplomacia'],
-  ['conselho-popular', 'Conselho Popular Interplanetário', 'diplomacia'],
-  ['tratado-de-paz', 'Tratado de Paz Intergalática', 'diplomacia'],
+  ['renda-universal', 'Lei da Garantia de Renda Universal', 'social'],
+  ['conselho-popular', 'Conselho Popular Interplanetário', 'social'],
+  ['tratado-de-paz', 'Tratado de Paz Intergalática', 'social'],
 ];
 
 export const PROJETOS: Projeto[] = LISTA.map(([id, nome, categoria], i) => ({

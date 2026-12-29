@@ -1,13 +1,21 @@
 import type { ReactNode } from 'react';
-import { CATEGORIAS, projeto } from '../game/cartas';
-import type { CartaVoto, Objetivo } from '../game/tipos';
+import { projeto } from '../game/cartas';
+import type { CartaVoto, Categoria, Objetivo } from '../game/tipos';
 
 export type Pasta = 'racas' | 'projetos' | 'objetivos' | 'votos' | 'versos';
 export const imagem = (pasta: Pasta, nome: string | number) => `${import.meta.env.BASE_URL}cartas/${pasta}/${nome}.webp`;
 export const comSinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
+/** Como a carta de Objetivo chama cada categoria. */
+const ADJETIVO: Record<Categoria, string> = {
+  militar: 'Militar',
+  economia: 'Econômico',
+  ciencia: 'Científico',
+  social: 'Social',
+};
+
 export const nomeObjetivo = (o: Objetivo) =>
-  o.tipo === 'especifico' ? projeto(o.projeto).nome : `Mais 1 Projeto de ${CATEGORIAS[o.categoria]}`;
+  o.tipo === 'especifico' ? projeto(o.projeto).nome : `Mais 1 Projeto ${ADJETIVO[o.categoria]}`;
 
 interface Props {
   pasta: Pasta;

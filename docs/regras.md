@@ -34,8 +34,11 @@ Valem os textos das cartas do Protótipo V1 (decisão de 29/12/2026). O manual 1
 
 Falta também a ordem de uso quando dois jogadores ativam habilidades na mesma votação.
 
-## Correções sugeridas para o manual
+## Correções confirmadas para o manual
 
-- Cartas de Objetivo: 24, e não 26.
-- Projetos não têm "valores de 1 a 3".
-- Usar um só nome para a quarta categoria: "Diplomacia" ou "Social".
+Decididas por Estevam em 29/12/2026. O protótipo já as segue; o arquivo do manual ainda precisa ser alterado.
+
+- São 24 cartas de Objetivo, e não 26.
+- Projetos não têm valor. Os números de 1 a 3 só identificam cada Projeto dentro da sua categoria.
+- A quarta categoria se chama "Social", e não "Diplomacia".
+- As 6 raças listadas acima usam os textos das cartas V1.
