@@ -12,8 +12,6 @@ type Nome = (j: JogadorId) => string;
 const INSTRUCAO: Record<string, string> = {
   terraqueos: 'Escolha um voto negativo para virar positivo.',
   varkhianos: 'Escolha um voto positivo para virar negativo.',
-  elyndris: 'Escolha o voto que você declara adversário para dobrar.',
-  zyrakianos: 'Escolha o voto que você declara seu para dobrar.',
   odrak: 'Escolha o voto que sai e depois a carta da sua mão que entra.',
   morvaks: 'Escolha o voto que sai da votação.',
   dravenn: 'Marque os votos que você declara adversários. Cada um cai pela metade, arredondado para baixo.',
@@ -27,7 +25,8 @@ export function Efeitos({ efeitos, nome }: { efeitos: Efeito[]; nome: Nome }) {
     <ul className="efeitos">
       {efeitos.map((e, i) => (
         <li key={i}>
-          {nome(e.jogador)} {e.texto}.
+          {nome(e.jogador)} {e.texto}
+          {e.alvo !== undefined && ` ${nome(e.alvo)}`}.
         </li>
       ))}
     </ul>
@@ -78,7 +77,7 @@ export function Janela({ v, souEu, nome, jogar }: { v: VisaoJogo; souEu: boolean
                 key={m.carta.id}
                 pasta="votos"
                 nome={m.carta.valor}
-                alt={`Voto ${comSinal(m.carta.valor)}${mudou ? `, agora ${comSinal(m.valor)}` : ''}`}
+                alt={`Voto ${comSinal(m.carta.valor)}${mudou ? `, agora ${comSinal(m.valor)}` : ''}${m.dono ? `, separado, de ${nome(m.dono)}` : ''}`}
                 classe={`mini ${marcados.includes(i) ? 'marcada' : ''}`}
                 aoClicar={alvo ? () => tocar(i) : undefined}
               >
@@ -87,6 +86,7 @@ export function Janela({ v, souEu, nome, jogar }: { v: VisaoJogo; souEu: boolean
                     {comSinal(marcados.includes(i) && minhaRaca.id === 'dravenn' ? novoValor('dravenn', m.valor) : m.valor)}
                   </span>
                 )}
+                {m.dono && <span className="selo aberto">{nome(m.dono)}</span>}
               </Carta>
             );
           })}
@@ -151,6 +151,40 @@ export function Reativar({ v, jogar }: { v: VisaoJogo; jogar: Jogar }) {
         )}
       </div>
     </details>
+  );
+}
+
+/** Elyndris e Zyrakianos: separar um voto fechado para valer o dobro. */
+export function Separar({ v, souEu, nome, jogar }: { v: VisaoJogo; souEu: boolean; nome: Nome; jogar: Jogar }) {
+  if (!souEu) return <h2>{nome(v.fila[0]!)} decide se separa um voto</h2>;
+  const eu = v.eu!;
+  const proprio = eu.raca === 'zyrakianos';
+  return (
+    <>
+      <h2>{proprio ? 'Separar o seu voto para valer o dobro?' : 'Separar o voto de um adversário para valer o dobro?'}</h2>
+      <p>O voto separado é revelado depois dos outros, e todos saberão de quem ele é.</p>
+      <p>Em votação: {projeto(v.projetoEmVotacao!).nome}</p>
+      {v.meuVoto && <CartaDeVoto carta={v.meuVoto} />}
+      <Efeitos efeitos={v.efeitos} nome={nome} />
+      {eu.habilidadeUsada && <Reativar v={v} jogar={jogar} />}
+      <div className="acoes">
+        {!eu.habilidadeUsada &&
+          (proprio ? (
+            <button className="principal" onClick={() => jogar('separar')}>
+              Separar meu voto
+            </button>
+          ) : (
+            Object.keys(v.jogadores)
+              .filter((j) => j !== v.meuId)
+              .map((j) => (
+                <button key={j} className="principal" onClick={() => jogar('separar', j)}>
+                  {nome(j)}
+                </button>
+              ))
+          ))}
+        <button onClick={() => jogar('naoSeparar')}>Não usar agora</button>
+      </div>
+    </>
   );
 }
 

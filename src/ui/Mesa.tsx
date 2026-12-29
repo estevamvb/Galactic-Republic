@@ -5,7 +5,7 @@ import type { JogadorId, VisaoJogo } from '../game/tipos';
 import { temPendencia, type Sessao } from '../sessao/sessaoLocal';
 import { Carta, CartaDeVoto, CartaObjetivo, imagem, nomeObjetivo } from './Carta';
 import { Final } from './Final';
-import { Efeitos, Espiar, Janela, Pautar } from './Habilidades';
+import { Efeitos, Espiar, Janela, Pautar, Separar } from './Habilidades';
 
 export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: () => void; aoRepetir: () => void }) {
   const foto = useSyncExternalStore(sessao.assinar, sessao.foto);
@@ -72,7 +72,7 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
             ? s.jaEscolheuRaca ? 'Raça escolhida' : 'Escolhendo raça'
             : foto.etapa === 'votar'
               ? s.jaVotou ? 'Votou' : 'Decidindo o voto'
-              : foto.etapa === 'habilidade' && v.fila[0] === j ? 'Decidindo a habilidade'
+              : v.fila[0] === j ? 'Decidindo a habilidade'
               : preside ? 'Preside a sessão' : 'Aguardando';
           return (
             <li key={j} className={preside ? 'preside' : ''}>
@@ -105,6 +105,7 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
           ))}
         {foto.etapa === 'votar' && <EmVotacao v={v} podeVotar={minhaVez} />}
         {foto.etapa === 'espiar' && <Espiar v={v} souEu={minhaVez} nome={nome} jogar={jogar} />}
+        {foto.etapa === 'separar' && <Separar key={v.fila[0]} v={v} souEu={minhaVez} nome={nome} jogar={jogar} />}
         {foto.etapa === 'habilidade' && (
           <Janela key={v.fila[0]} v={v} souEu={minhaVez} nome={nome} jogar={jogar} />
         )}
@@ -250,7 +251,7 @@ export function Historico({ v, nome }: { v: VisaoJogo; nome: (j: JogadorId) => s
             <strong>{projeto(r.projeto).nome}</strong>, pautado por {nome(r.propositor)}: {r.votos.map(comSinal).join(', ')}
             {r.bonus > 0 && `, bônus ${comSinal(r.bonus)}`}. Total {comSinal(r.total)},{' '}
             <span className={r.aprovado ? 'sim' : 'nao'}>{r.anulada ? 'votação anulada' : r.aprovado ? 'aprovado' : 'rejeitado'}</span>.
-            {r.efeitos.map((e) => ` ${nome(e.jogador)} ${e.texto}.`)}
+            {r.efeitos.map((e) => ` ${nome(e.jogador)} ${e.texto}${e.alvo === undefined ? '' : ` ${nome(e.alvo)}`}.`)}
           </li>
         ))}
       </ol>

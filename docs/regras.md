@@ -1,6 +1,6 @@
 # Regras no protótipo web
 
-Base: Manual de Regras 1.0 e cartas do Protótipo V1. As regras ficam em `src/game/regras.ts` e o fluxo do turno em `src/game/jogo.ts`.
+Base: Manual de Regras 1.1 e cartas do Protótipo V1. As regras ficam em `src/game/regras.ts` e o fluxo do turno em `src/game/jogo.ts`.
 
 ## Interpretações adotadas
 
@@ -8,38 +8,51 @@ Base: Manual de Regras 1.0 e cartas do Protótipo V1. As regras ficam em `src/ga
 | --- | --- | --- |
 | Um Projeto aprovado serve a dois Objetivos do mesmo jogador | Cumpre só um; o específico tem prioridade | A carta diz "mais 1 Projeto" |
 | Dois ou mais jogadores completam os 3 Objetivos na mesma votação | Aplica o desempate do manual: mais específicos, depois o mais distante do jogador inicial | Lacuna do manual |
-| Baralho de Projetos com 1 carta | Junta o descarte e embaralha, uma única vez. Na segunda vez, a partida acaba | Manual |
+| Baralho de Projetos com 1 carta no fim do turno | Junta o descarte e embaralha, uma única vez. Na segunda vez, a partida acaba | Manual |
 | Descarte vazio na hora de reembaralhar | A partida acaba, pois não há 2 Projetos para a pauta | Lacuna do manual |
 | Confirmação de vitória | Automática | Adaptação digital |
 | Jogador inicial | O jogador 1 | Adaptação digital |
 
 ## Habilidades
 
-Valem os textos das cartas do Protótipo V1 (decisão de Estevam em 29/12/2026). O manual 1.0 traz textos antigos para Thal'Kori, Odrak, Nymorianos, Kheltari, Auraliths e Sythari.
+Valem os textos das cartas do Protótipo V1 (decisão de Estevam em 29/12/2026).
+
+### Definições de Estevam
+
+Decididas em 29/12/2026, aplicadas no jogo e no manual 1.1.
+
+| Raça | Definição |
+| --- | --- |
+| Elyndris | Usa logo após a escolha dos votos e antes de embaralhar. A carta de um adversário fica separada, é revelada depois das demais e vale o dobro |
+| Zyrakianos | O mesmo, com a própria carta |
+| Thal'Kori | Saca as 2 cartas do baralho de Objetivos restantes. Com 6 jogadores, 18 cartas ficam nas mãos e sobram 6 |
+| Odrak | Repõe a mão imediatamente após usar a habilidade |
+| Kheltari | Escolhe a ordem em que os Projetos preteridos voltam ao topo do baralho |
+| Kheltari e Sythari | Se faltarem cartas, sacam as que houver. Se houver descarte e o baralho ainda não tiver sido reembaralhado, embaralham o descarte e completam o saque |
+| Dravenn | O jogador julga quais votos são adversários. Arredonda para baixo: −3 vira −2 |
 
 ### Definições provisórias
 
-O texto das cartas não resolve estes pontos. As escolhas abaixo ainda não foram confirmadas por Estevam e são fáceis de mudar.
+O texto das cartas não resolve estes pontos. Estevam ainda não os confirmou, e eles não constam do manual 1.1.
 
 | Ponto | Como o protótipo resolve |
 | --- | --- |
-| Duas habilidades na mesma votação | Decide primeiro o jogador da vez, depois os demais em sentido horário. Cada um decide uma vez |
+| Duas habilidades na mesma votação | Decide primeiro o jogador da vez, depois os demais em sentido horário, uma vez cada um. As usadas antes de embaralhar vêm antes das usadas após a revelação |
 | Usos por votação | No máximo um por jogador, mesmo com reativação |
 | Reativação | Na hora em que o jogador poderia usar a habilidade. Cada Objetivo só pode ser revelado uma vez |
-| Dravenn | O jogador marca quais votos são adversários. Arredonda para baixo: 3 vira 1 e −3 vira −2 |
-| Elyndris e Zyrakianos | O jogador declara qual voto é "adversário" ou "seu". Na prática, as duas dobram qualquer voto |
-| Kheltari | Os 3 preteridos voltam ao topo na ordem que o jogador escolher. Com menos de 4 cartas, saca as que houver |
-| Thal'Kori | Usa antes de escolher o Projeto do seu turno. As 2 cartas são do mesmo tipo da trocada; se faltarem específicas, são de categoria. Objetivo revelado não pode ser trocado |
-| Odrak | Depois de jogar a carta, a mão volta a 3 |
-| Sythari | O Projeto não escolhido volta ao topo. Se só houver 1 carta no baralho, saca 1 |
+| Baralho único de Objetivos (Thal'Kori) | Os específicos e os de categoria que sobram ficam misturados, então a carta nova pode ser de outro tipo |
+| Momento da troca (Thal'Kori) | Antes de escolher o Projeto do turno, embora a carta diga "a qualquer momento no seu turno". Objetivo revelado não pode ser trocado |
+| Elyndris e Zyrakianos separam o mesmo voto | Dobra duas vezes: vale 4 vezes o valor |
+| Projeto substituído (Sythari) | Vai para o descarte depois do saque, então não pode voltar no mesmo saque. O não escolhido volta ao topo |
 | Auraliths | A anulação encerra a votação na hora, e a vez passa ao próximo jogador |
 | Vitória após troca de Objetivo | Conferida na apuração do turno, como no manual |
 
-## Correções confirmadas para o manual
+## Manual 1.1
 
-Decididas por Estevam em 29/12/2026. O protótipo já as segue; o arquivo do manual ainda precisa ser alterado.
+O manual 1.1 corrige os pontos do 1.0:
 
 - São 24 cartas de Objetivo, e não 26.
 - Projetos não têm valor. Os números de 1 a 3 só identificam cada Projeto dentro da sua categoria.
 - A quarta categoria se chama "Social", e não "Diplomacia".
-- As 6 raças citadas na seção de habilidades usam os textos das cartas V1.
+- Thal'Kori, Odrak, Nymorianos, Kheltari, Auraliths e Sythari usam os textos das cartas V1.
+- As considerações sobre habilidades trazem as definições de Estevam acima.

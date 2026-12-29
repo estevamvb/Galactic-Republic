@@ -64,15 +64,39 @@ function decidirHabilidade(v: VisaoJogo, estilo: Estilo, sorteio: () => number):
       if (uso) jogada = ['usarHabilidade', ...uso.args];
     }
   }
-  if (!jogada) return ['passar'];
+  return comReativacao(v, estilo, jogada, ['passar']);
+}
+
+/** Se a habilidade está gasta, decide se vale abrir um Objetivo para usá-la. */
+function comReativacao(v: VisaoJogo, estilo: Estilo, jogada: Jogada | null, recusa: Jogada): Jogada {
+  const eu = v.eu!;
+  const atual = v.projetoEmVotacao!;
+  if (!jogada) return recusa;
   if (!eu.habilidadeUsada) return jogada;
 
   // Só abre um Objetivo quando isso cumpre outro agora. Prefere abrir um já cumprido.
   const cumpreAgora = contar(v, [...v.aprovados, atual]) > contar(v, v.aprovados);
-  if (estilo !== 'aleatorio' && !(quer && cumpreAgora)) return ['passar'];
+  if (estilo !== 'aleatorio' && !cumpreAgora) return recusa;
   const ok = objetivosCumpridos(eu.objetivos, v.aprovados);
   const fechados = eu.objetivos.flatMap((o, i) => (eu.revelados.includes(o.id) ? [] : [i]));
   return ['reativar', fechados.find((i) => ok[i]) ?? fechados[0]];
+}
+
+/** Elyndris e Zyrakianos decidem com os votos ainda fechados. */
+function decidirSeparar(v: VisaoJogo, estilo: Estilo, sorteio: () => number): Jogada {
+  const quer = interesse(v, v.projetoEmVotacao!) > 0;
+  const outros = Object.keys(v.jogadores).filter((j) => j !== v.meuId);
+  let jogada: Jogada | null = null;
+  if (estilo === 'aleatorio') {
+    if (sorteio() < 0.5) jogada = ['separar', outros[Math.floor(sorteio() * outros.length)]];
+  } else if (v.eu!.raca === 'zyrakianos') {
+    const voto = v.meuVoto!.valor;
+    if (quer ? voto >= 5 : estilo === 'opositor' && voto <= -7) jogada = ['separar'];
+  } else if (quer && v.propositor !== v.meuId) {
+    // Quem pautou o Projeto provavelmente votou a favor.
+    jogada = ['separar', v.propositor];
+  }
+  return comReativacao(v, estilo, jogada, ['naoSeparar']);
 }
 
 export function decidir(etapa: string, v: VisaoJogo, estilo: Estilo, sorteio: () => number): Jogada {
@@ -108,6 +132,8 @@ export function decidir(etapa: string, v: VisaoJogo, estilo: Estilo, sorteio: ()
       const outros = Object.keys(v.jogadores).filter((j) => j !== v.meuId);
       return ['espiar', outros[qualquer(outros.length)]];
     }
+    case 'separar':
+      return decidirSeparar(v, estilo, sorteio);
     case 'habilidade':
       return decidirHabilidade(v, estilo, sorteio);
     default:

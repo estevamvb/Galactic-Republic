@@ -32,11 +32,15 @@ export interface Raca {
 export interface VotoNaMesa {
   carta: CartaVoto;
   valor: number;
+  /** Preenchido só em voto separado para valer o dobro, que todos sabem de quem é. */
+  dono?: JogadorId;
 }
 
 export interface Efeito {
   jogador: JogadorId;
   texto: string;
+  /** Jogador citado no fim do texto. */
+  alvo?: JogadorId;
 }
 
 export interface Jogador {
@@ -91,8 +95,8 @@ export interface EstadoJogo {
     baralhoVotos: CartaVoto[];
     /** O índice 0 é o topo. */
     baralhoProjetos: string[];
-    baralhoEspecificos: Objetivo[];
-    baralhoCategorias: Objetivo[];
+    /** Objetivos que sobraram da distribuição, dos dois tipos, em um só baralho. */
+    baralhoObjetivos: Objetivo[];
     /** Votos virados para baixo na votação atual. */
     votos: Record<JogadorId, CartaVoto>;
     /** Projetos em avaliação e quem os vê. */
@@ -104,6 +108,8 @@ export interface EstadoJogo {
   descarteProjetos: string[];
   aprovados: string[];
   projetoEmVotacao: string | null;
+  /** Votos separados antes de embaralhar e quantas vezes cada um dobra. */
+  separados: Record<JogadorId, number>;
   /** Votos revelados, enquanto as habilidades são resolvidas. */
   mesa: VotoNaMesa[];
   /** Quem ainda pode usar habilidade nesta votação, na ordem de decisão. */
@@ -118,7 +124,11 @@ export interface EstadoJogo {
 export interface VisaoJogo {
   comHabilidades: boolean;
   meuId: JogadorId | null;
+  /** Jogador da vez. */
+  propositor: JogadorId;
   eu: Jogador | null;
+  /** Voto que o próprio jogador já depositou. */
+  meuVoto: CartaVoto | null;
   /** Projetos em avaliação; só quem está escolhendo recebe esta lista preenchida. */
   pauta: string[];
   jogadores: Record<
@@ -137,6 +147,7 @@ export interface VisaoJogo {
   descarteProjetos: string[];
   aprovados: string[];
   projetoEmVotacao: string | null;
+  separados: Record<JogadorId, number>;
   mesa: VotoNaMesa[];
   fila: JogadorId[];
   efeitos: Efeito[];

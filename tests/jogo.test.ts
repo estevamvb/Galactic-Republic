@@ -90,12 +90,12 @@ describe.each([2, 3, 4, 5, 6])('partidas completas com %i jogadores', (n) => {
           ]);
           expect(projetos.size).toBe(12);
           const objetivos = [
-            ...G.segredo.baralhoEspecificos,
-            ...G.segredo.baralhoCategorias,
+            ...G.segredo.baralhoObjetivos,
             ...jogadores.flatMap((j) => [...j.objetivos, ...(j.troca?.opcoes ?? [])]),
           ];
-          expect(objetivos).toHaveLength(24);
-          expect(new Set(objetivos.map((o) => o.id)).size).toBe(24);
+          const total = jogadores.some((j) => j.raca === null) ? 0 : 24;
+          expect(objetivos).toHaveLength(total);
+          expect(new Set(objetivos.map((o) => o.id)).size).toBe(total);
         },
       });
       expect(p.ctx().gameover).toBeTruthy();

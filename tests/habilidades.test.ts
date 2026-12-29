@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { novoValor } from '../src/game/habilidades';
-import { criarPartida } from './partida';
+import { criarPartida, gerador, simular } from './partida';
 
 type Partida = ReturnType<typeof criarPartida>;
 
 /** Procura uma partida em que o jogador `dono` recebe a raça e os outros ficam sem as raças de `evitar`. */
-function comRaca(raca: string, dono = '0', n = 3, evitar: string[] = ['nymorianos', 'kheltari']): Partida {
+function comRaca(raca: string, dono = '0', n = 3, evitar: string[] = ['nymorianos', 'kheltari', 'elyndris', 'zyrakianos']): Partida {
   for (let s = 0; s < 3000; s++) {
     const p = criarPartida(n, `${raca}${s}`, true);
     const opcoes = Object.entries(p.bruto().jogadores).map(([j, { opcoesRaca }]) =>
@@ -47,9 +47,9 @@ describe('valores', () => {
 });
 
 describe('habilidades após a revelação', () => {
-  it.each(['terraqueos', 'varkhianos', 'elyndris', 'zyrakianos'])('%s muda um voto e gasta a habilidade', (raca) => {
+  it.each(['terraqueos', 'varkhianos'])('%s muda um voto e gasta a habilidade', (raca) => {
     const p = naJanela(raca);
-    const i = p.bruto().mesa.findIndex((v) => (raca === 'terraqueos' ? v.valor < 0 : raca === 'varkhianos' ? v.valor > 0 : true));
+    const i = p.bruto().mesa.findIndex((v) => (raca === 'terraqueos' ? v.valor < 0 : v.valor > 0));
     const antes = p.bruto().mesa[i]!.valor;
     p.jogar('0', 'usarHabilidade', [i]);
     expect(p.bruto().jogadores['0']!.habilidadeUsada).toBe(true);
@@ -128,7 +128,7 @@ describe('habilidades permanentes', () => {
   });
 
   it('Nymorianos veem um voto que ninguém mais vê, sem gastar a habilidade', () => {
-    const p = comRaca('nymorianos', '1', 3, ['kheltari']);
+    const p = comRaca('nymorianos', '1', 3, ['kheltari', 'elyndris', 'zyrakianos']);
     p.jogar('0', 'pautar', 0);
     votarTodos(p);
     const voto = p.bruto().segredo.votos['2']!;
@@ -147,16 +147,17 @@ describe("Thal'Kori e reativação", () => {
     const sai = p.bruto().jogadores['0']!.objetivos[0]!;
     p.jogar('0', 'trocarObjetivo', 0);
     const { opcoes } = p.ver('0').eu!.troca!;
-    expect(opcoes.map((o) => o.tipo)).toEqual(['especifico', 'especifico']);
+    expect(opcoes).toHaveLength(2);
     p.jogar('0', 'pautar', 0);
     expect(p.bruto().projetoEmVotacao).toBeNull();
     p.jogar('0', 'escolherObjetivo', 1);
     expect(p.bruto().jogadores['0']!.objetivos[0]).toEqual(opcoes[1]);
-    expect(p.bruto().segredo.baralhoEspecificos.map((o) => o.id)).toContain(sai.id);
+    expect(p.bruto().segredo.baralhoObjetivos.map((o) => o.id)).toContain(sai.id);
   });
 
-  it('com 6 jogadores faltam específicos e saem 2 de categoria', () => {
+  it('com 6 jogadores sobram 6 Objetivos, todos de categoria', () => {
     const p = comRaca('thal-kori', '0', 6, []);
+    expect(p.bruto().segredo.baralhoObjetivos).toHaveLength(6);
     p.jogar('0', 'trocarObjetivo', 0);
     expect(p.ver('0').eu!.troca!.opcoes.map((o) => o.tipo)).toEqual(['categoria', 'categoria']);
   });
@@ -176,5 +177,70 @@ describe("Thal'Kori e reativação", () => {
     p.jogar('0', 'escolherObjetivo', 0);
     p.jogar('0', 'reativar', 1);
     expect(p.bruto().jogadores['0']!.habilidadeUsada).toBe(true);
+  });
+});
+
+describe('separar antes de embaralhar', () => {
+  const daVotacao = (p: Partida) => p.bruto().historico.at(-1)?.votos ?? p.bruto().mesa.map((v) => v.valor);
+  const semOutras = ['nymorianos', 'kheltari', 'elyndris', 'zyrakianos'];
+
+  it('Zyrakianos dobram o próprio voto, revelado por último', () => {
+    const p = comRaca('zyrakianos', '0', 3, semOutras);
+    p.jogar('0', 'pautar', 0);
+    votarTodos(p);
+    const { valor } = p.bruto().segredo.votos['0']!;
+    expect(p.ver('0').meuVoto!.valor).toBe(valor);
+    expect(p.bruto().mesa).toEqual([]);
+    p.jogar('0', 'separar');
+    expect(daVotacao(p).at(2)).toBe(valor * 2);
+    expect(p.bruto().jogadores['0']!.habilidadeUsada).toBe(true);
+  });
+
+  it('Elyndris dobram o voto de um adversário, nunca o próprio', () => {
+    const p = comRaca('elyndris', '1', 3, semOutras);
+    p.jogar('0', 'pautar', 0);
+    votarTodos(p);
+    const { valor } = p.bruto().segredo.votos['2']!;
+    p.jogar('1', 'separar', '1');
+    expect(p.bruto().jogadores['1']!.habilidadeUsada).toBe(false);
+    expect(p.ver('1').meuVoto!.valor).toBe(p.bruto().segredo.votos['1']!.valor);
+    p.jogar('1', 'separar', '2');
+    expect(daVotacao(p).at(2)).toBe(valor * 2);
+  });
+
+  it('não usar mantém a habilidade', () => {
+    const p = comRaca('zyrakianos', '0', 3, semOutras);
+    p.jogar('0', 'pautar', 0);
+    votarTodos(p);
+    p.jogar('0', 'naoSeparar');
+    expect(p.bruto().jogadores['0']!.habilidadeUsada).toBe(false);
+    expect(p.bruto().segredo.votos).toEqual({});
+  });
+});
+
+describe('saque com baralho curto', () => {
+  it('Kheltari completam 4 cartas com o descarte, que só volta uma vez', () => {
+    let vistos = 0;
+    for (let s = 0; s < 60; s++) {
+      let anterior = { curto: false, ja: false, descarte: 0, turnos: -1, cartas: 0 };
+      simular(4, `k${s}`, 'opositor', gerador(s), {
+        habilidades: true,
+        aCadaJogada: ({ bruto, ctx }) => {
+          const G = bruto();
+          const abriu = G.segredo.pauta.length > 0 && !G.projetoEmVotacao && G.historico.length !== anterior.turnos;
+          if (abriu && G.jogadores[ctx().currentPlayer]!.raca === 'kheltari' && anterior.curto) {
+            const disponiveis = anterior.cartas + (anterior.ja ? 0 : anterior.descarte);
+            expect(G.segredo.pauta).toHaveLength(Math.min(4, disponiveis));
+            if (!anterior.ja && anterior.descarte > 0) expect(G.jaReembaralhou).toBe(true);
+            vistos++;
+          }
+          if (abriu) anterior.turnos = G.historico.length;
+          const cartas = G.segredo.baralhoProjetos.length;
+          if (!abriu)
+            anterior = { ...anterior, curto: cartas < 4, cartas, ja: G.jaReembaralhou, descarte: G.descarteProjetos.length };
+        },
+      });
+    }
+    expect(vistos).toBeGreaterThan(0);
   });
 });
