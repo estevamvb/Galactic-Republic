@@ -1,9 +1,10 @@
 /** Liga as regras ao boardgame.io: fases, etapas do turno, jogadas e informação secreta. */
-import type { Game, LongFormMove, MoveFn } from 'boardgame.io';
+import type { Ctx, Game, LongFormMove, MoveFn } from 'boardgame.io';
 import { INVALID_MOVE } from 'boardgame.io/core';
-import { OBJETIVOS_CATEGORIA, OBJETIVOS_ESPECIFICOS, PROJETOS, RACAS, VOTOS } from './cartas';
+import { comSinal, OBJETIVOS_CATEGORIA, OBJETIVOS_ESPECIFICOS, PROJETOS, projeto as dadosProjeto, RACAS, VOTOS } from './cartas';
+import { alvoValido, APOS_REVELACAO, descreverMudanca, novoValor, podeAgir, temUso } from './habilidades';
 import { apurar, REGRAS, verificarFim } from './regras';
-import type { EstadoJogo, JogadorId, VisaoJogo } from './tipos';
+import type { EstadoJogo, JogadorId, Objetivo, VisaoJogo } from './tipos';
 
 type Embaralhar = <T>(cartas: T[]) => T[];
 
@@ -49,11 +50,20 @@ const escolherRaca: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }, 
   events.setPhase('sessao');
 };
 
-const pautar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, events }, indice: number) => {
-  if (playerID !== ctx.currentPlayer || !indiceValido(indice, G.segredo.pauta)) return INVALID_MOVE;
-  G.projetoEmVotacao = G.segredo.pauta[indice]!;
-  G.segredo.baralhoProjetos.unshift(...G.segredo.pauta.filter((_, i) => i !== indice));
-  G.segredo.pauta = [];
+const ehPermutacao = (ordem: unknown, n: number): ordem is number[] =>
+  Array.isArray(ordem) && ordem.length === n && new Set(ordem).size === n && ordem.every((i) => i >= 0 && i < n);
+
+/** `ordem` arruma os Projetos preteridos, do topo para baixo. Só importa para os Kheltari. */
+const pautar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, events }, indice: number, ordem?: number[]) => {
+  const { segredo } = G;
+  if (playerID !== ctx.currentPlayer || G.jogadores[playerID]!.troca) return INVALID_MOVE;
+  if (!indiceValido(indice, segredo.pauta)) return INVALID_MOVE;
+  const preteridos = segredo.pauta.filter((_, i) => i !== indice);
+  if (ordem !== undefined && !ehPermutacao(ordem, preteridos.length)) return INVALID_MOVE;
+  G.projetoEmVotacao = segredo.pauta[indice]!;
+  segredo.baralhoProjetos.unshift(...(ordem ? ordem.map((i) => preteridos[i]!) : preteridos));
+  segredo.pauta = [];
+  segredo.pautaDe = null;
   events.setActivePlayers({ all: 'votar' });
 };
 
@@ -64,19 +74,189 @@ const votar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }, indice:
   comprarVoto(G, playerID, random.Shuffle);
   if (ctx.playOrder.some((j) => !G.segredo.votos[j])) return;
 
-  // Último voto na mesa: embaralha, revela e apura.
-  const cartas = random.Shuffle(ctx.playOrder.map((j) => G.segredo.votos[j]!));
-  const votos = cartas.map((c) => c.valor);
-  const projeto = G.projetoEmVotacao!;
-  const apuracao = apurar(projeto, votos, G.aprovados);
-  (apuracao.aprovado ? G.aprovados : G.descarteProjetos).push(projeto);
-  G.historico.push({ turno: G.historico.length + 1, propositor: ctx.currentPlayer, projeto, votos, ...apuracao });
-  G.descarteVotos.push(...cartas);
+  const espiao = G.comHabilidades && ctx.playOrder.find((j) => G.jogadores[j]!.raca === 'nymorianos');
+  if (espiao) events.setActivePlayers({ value: { [espiao]: 'espiar' } });
+  else revelar(G, ctx, random.Shuffle, events);
+};
+
+type Eventos = Parameters<MoveFn<EstadoJogo>>[0]['events'];
+
+function revelar(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: Eventos) {
+  G.mesa = embaralhar(ctx.playOrder.map((j) => G.segredo.votos[j]!)).map((carta) => ({ carta, valor: carta.valor }));
   G.segredo.votos = {};
+  // Decide primeiro o jogador da vez, depois os demais em sentido horário.
+  G.fila = G.comHabilidades
+    ? ctx.playOrder.map((_, i) => ctx.playOrder[(ctx.playOrderPos + i) % ctx.numPlayers]!)
+    : [];
+  avancarFila(G, ctx, embaralhar, events);
+}
+
+/** Passa a vez a quem ainda pode usar habilidade ou, se não houver ninguém, apura. */
+function avancarFila(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: Eventos) {
+  G.fila = G.fila.filter((id) => {
+    const j = G.jogadores[id]!;
+    return APOS_REVELACAO.includes(j.raca!) && podeAgir(j) && temUso(j.raca!, G.mesa);
+  });
+  if (G.fila[0] !== undefined) events.setActivePlayers({ value: { [G.fila[0]]: 'habilidade' } });
+  else concluir(G, ctx, embaralhar, events, false);
+}
+
+function concluir(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: Eventos, anulada: boolean) {
+  const projeto = G.projetoEmVotacao!;
+  const votos = G.mesa.map((v) => v.valor);
+  const apuracao = apurar(projeto, votos, G.aprovados);
+  if (anulada) {
+    apuracao.aprovado = false;
+    G.segredo.baralhoProjetos.unshift(projeto);
+  } else {
+    (apuracao.aprovado ? G.aprovados : G.descarteProjetos).push(projeto);
+  }
+  G.historico.push({
+    turno: G.historico.length + 1,
+    propositor: ctx.currentPlayer,
+    projeto,
+    votos,
+    ...apuracao,
+    anulada,
+    efeitos: G.efeitos,
+  });
+  G.descarteVotos.push(...G.mesa.map((v) => v.carta));
+  G.mesa = [];
+  G.fila = [];
+  G.efeitos = [];
 
   G.resultado = verificarFim(G, ctx.playOrder, false);
-  if (!G.resultado && reporProjetos(G, random.Shuffle)) G.resultado = verificarFim(G, ctx.playOrder, true);
+  if (!G.resultado && reporProjetos(G, embaralhar)) G.resultado = verificarFim(G, ctx.playOrder, true);
   if (!G.resultado) events.setActivePlayers({ all: 'apuracao' });
+}
+
+/** Nymorianos: escolhe de quem ver o voto. */
+const espiar: MoveFn<EstadoJogo> = ({ G, playerID }, alvo: JogadorId) => {
+  const voto = G.segredo.votos[alvo];
+  if (!voto || alvo === playerID || G.jogadores[playerID]!.espiada) return INVALID_MOVE;
+  G.jogadores[playerID]!.espiada = { alvo, valor: voto.valor };
+};
+
+const fecharEspiada: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }) => {
+  if (!G.jogadores[playerID]!.espiada) return INVALID_MOVE;
+  G.jogadores[playerID]!.espiada = null;
+  revelar(G, ctx, random.Shuffle, events);
+};
+
+/**
+ * Usa a habilidade depois da revelação. `alvos` são índices dos votos na mesa;
+ * `daMao` é a carta que os Odrak jogam no lugar.
+ */
+const usarHabilidade: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }, alvos: number[] = [], daMao?: number) => {
+  const jogador = G.jogadores[playerID]!;
+  const raca = jogador.raca!;
+  if (G.fila[0] !== playerID || jogador.habilidadeUsada || G.segredo.pautaDe === playerID) return INVALID_MOVE;
+  const registrar = (texto: string) => G.efeitos.push({ jogador: playerID, texto });
+
+  if (raca === 'auraliths') {
+    jogador.habilidadeUsada = true;
+    registrar('anulou a votação');
+    concluir(G, ctx, random.Shuffle, events, true);
+    return;
+  }
+  if (raca === 'sythari') {
+    jogador.habilidadeUsada = true;
+    G.segredo.pauta = G.segredo.baralhoProjetos.splice(0, REGRAS.projetosPorPauta);
+    G.segredo.pautaDe = playerID;
+    return;
+  }
+
+  const variosAlvos = raca === 'dravenn';
+  if (!Array.isArray(alvos) || alvos.length === 0 || (!variosAlvos && alvos.length > 1)) return INVALID_MOVE;
+  if (new Set(alvos).size !== alvos.length) return INVALID_MOVE;
+  if (alvos.some((i) => !indiceValido(i, G.mesa) || !alvoValido(raca, G.mesa[i]!))) return INVALID_MOVE;
+  const alvo = G.mesa[alvos[0]!]!;
+
+  if (raca === 'odrak') {
+    if (!indiceValido(daMao, jogador.mao)) return INVALID_MOVE;
+    const nova = jogador.mao.splice(daMao, 1)[0]!;
+    G.descarteVotos.push(alvo.carta);
+    registrar(`trocou ${comSinal(alvo.valor)} por ${comSinal(nova.valor)}`);
+    G.mesa[alvos[0]!] = { carta: nova, valor: nova.valor };
+    comprarVoto(G, playerID, random.Shuffle);
+  } else if (raca === 'morvaks') {
+    G.descarteVotos.push(alvo.carta);
+    registrar(`removeu ${comSinal(alvo.valor)}`);
+    G.mesa.splice(alvos[0]!, 1);
+  } else {
+    for (const i of alvos) {
+      const voto = G.mesa[i]!;
+      const depois = novoValor(raca, voto.valor);
+      registrar(descreverMudanca(voto.valor, depois));
+      voto.valor = depois;
+    }
+  }
+  jogador.habilidadeUsada = true;
+  G.fila.shift();
+  avancarFila(G, ctx, random.Shuffle, events);
+};
+
+/** Sythari: escolhe o novo Projeto. O outro volta ao topo e o substituído vai para o descarte. */
+const substituirProjeto: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }, indice: number) => {
+  const { segredo } = G;
+  if (segredo.pautaDe !== playerID || !indiceValido(indice, segredo.pauta)) return INVALID_MOVE;
+  const antigo = G.projetoEmVotacao!;
+  G.descarteProjetos.push(antigo);
+  G.projetoEmVotacao = segredo.pauta[indice]!;
+  segredo.baralhoProjetos.unshift(...segredo.pauta.filter((_, i) => i !== indice));
+  segredo.pauta = [];
+  segredo.pautaDe = null;
+  G.efeitos.push({
+    jogador: playerID,
+    texto: `trocou ${dadosProjeto(antigo).nome} por ${dadosProjeto(G.projetoEmVotacao).nome}`,
+  });
+  G.fila.shift();
+  avancarFila(G, ctx, random.Shuffle, events);
+};
+
+const passar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }) => {
+  if (G.fila[0] !== playerID || G.segredo.pautaDe === playerID) return INVALID_MOVE;
+  G.fila.shift();
+  avancarFila(G, ctx, random.Shuffle, events);
+};
+
+/** Abre um Objetivo a todos para recuperar a habilidade gasta. */
+const reativar: MoveFn<EstadoJogo> = ({ G, playerID }, indice: number) => {
+  const j = G.jogadores[playerID]!;
+  if (!G.comHabilidades || !j.habilidadeUsada || j.troca) return INVALID_MOVE;
+  // Sythari com a troca de Projeto aberta precisa terminá-la antes.
+  if (G.fila[0] === playerID && G.segredo.pautaDe === playerID) return INVALID_MOVE;
+  if (!indiceValido(indice, j.objetivos) || j.revelados.includes(j.objetivos[indice]!.id)) return INVALID_MOVE;
+  j.revelados.push(j.objetivos[indice]!.id);
+  j.habilidadeUsada = false;
+};
+
+const baralhoDe = (G: EstadoJogo, tipo: Objetivo['tipo']) =>
+  tipo === 'especifico' ? G.segredo.baralhoEspecificos : G.segredo.baralhoCategorias;
+
+/** Thal'Kori: separa um Objetivo secreto e saca 2 do mesmo tipo, ou de categoria se faltarem específicos. */
+const trocarObjetivo: MoveFn<EstadoJogo> = ({ G, playerID }, indice: number) => {
+  const j = G.jogadores[playerID]!;
+  if (!G.comHabilidades || j.raca !== 'thal-kori' || j.habilidadeUsada || j.troca) return INVALID_MOVE;
+  if (!indiceValido(indice, j.objetivos) || j.revelados.includes(j.objetivos[indice]!.id)) return INVALID_MOVE;
+  const sai = j.objetivos[indice]!;
+  const mesmoTipo = baralhoDe(G, sai.tipo);
+  const baralho = mesmoTipo.length >= 2 ? mesmoTipo : G.segredo.baralhoCategorias;
+  if (baralho.length < 2) return INVALID_MOVE;
+  j.habilidadeUsada = true;
+  j.troca = { sai: sai.id, opcoes: baralho.splice(0, 2) };
+};
+
+const escolherObjetivo: MoveFn<EstadoJogo> = ({ G, playerID, random }, indice: number) => {
+  const j = G.jogadores[playerID]!;
+  if (!j.troca || !indiceValido(indice, j.troca.opcoes)) return INVALID_MOVE;
+  const posicao = j.objetivos.findIndex((o) => o.id === j.troca!.sai);
+  const devolver = [j.objetivos[posicao]!, j.troca.opcoes[1 - indice]!];
+  j.objetivos[posicao] = j.troca.opcoes[indice]!;
+  j.troca = null;
+  for (const o of devolver) baralhoDe(G, o.tipo).push(o);
+  G.segredo.baralhoEspecificos = random.Shuffle(G.segredo.baralhoEspecificos);
+  G.segredo.baralhoCategorias = random.Shuffle(G.segredo.baralhoCategorias);
 };
 
 /** Qualquer jogador pode seguir depois de ver a apuração. */
@@ -88,13 +268,14 @@ const encerrarTurno: MoveFn<EstadoJogo> = ({ G, events }) => {
 /** Jogadas que tocam em segredos rodam só no master, e os argumentos não vão para o log dos outros. */
 const secreta = (move: MoveFn<EstadoJogo>): LongFormMove<EstadoJogo> => ({ move, client: false, redact: true });
 
-export function visaoDoJogador(G: EstadoJogo, atual: JogadorId, playerID: JogadorId | null | undefined): VisaoJogo {
+export function visaoDoJogador(G: EstadoJogo, playerID: JogadorId | null | undefined): VisaoJogo {
   const { segredo, jogadores, ...publico } = G;
   const racasAbertas = Object.values(jogadores).every((j) => j.raca !== null);
   return {
     ...publico,
+    meuId: playerID ?? null,
     eu: (playerID != null && jogadores[playerID]) || null,
-    pauta: playerID === atual ? segredo.pauta : [],
+    pauta: playerID != null && playerID === segredo.pautaDe ? segredo.pauta : [],
     projetosNoBaralho: segredo.baralhoProjetos.length,
     votosNoBaralho: segredo.baralhoVotos.length,
     jogadores: Object.fromEntries(
@@ -105,13 +286,15 @@ export function visaoDoJogador(G: EstadoJogo, atual: JogadorId, playerID: Jogado
           jaEscolheuRaca: j.raca !== null,
           cartasNaMao: j.mao.length,
           jaVotou: id in segredo.votos,
+          habilidadeUsada: j.habilidadeUsada,
+          objetivosRevelados: j.objetivos.filter((o) => j.revelados.includes(o.id)),
         },
       ]),
     ),
   };
 }
 
-export const RepublicaGalatica: Game<EstadoJogo> = {
+export const criarJogo = ({ habilidades }: { habilidades: boolean }): Game<EstadoJogo> => ({
   name: 'republica-galatica',
   minPlayers: 2,
   maxPlayers: 6,
@@ -120,6 +303,7 @@ export const RepublicaGalatica: Game<EstadoJogo> = {
   setup: ({ ctx, random }) => {
     const racas = random.Shuffle(RACAS.map((r) => r.id));
     return {
+      comHabilidades: habilidades,
       segredo: {
         baralhoVotos: random.Shuffle(VOTOS),
         baralhoProjetos: random.Shuffle(PROJETOS.map((p) => p.id)),
@@ -127,14 +311,30 @@ export const RepublicaGalatica: Game<EstadoJogo> = {
         baralhoCategorias: random.Shuffle(OBJETIVOS_CATEGORIA),
         votos: {},
         pauta: [],
+        pautaDe: null,
       },
       jogadores: Object.fromEntries(
-        ctx.playOrder.map((j) => [j, { opcoesRaca: racas.splice(0, 2), raca: null, objetivos: [], mao: [] }]),
+        ctx.playOrder.map((j) => [
+          j,
+          {
+            opcoesRaca: racas.splice(0, 2),
+            raca: null,
+            objetivos: [],
+            mao: [],
+            habilidadeUsada: false,
+            revelados: [],
+            troca: null,
+            espiada: null,
+          },
+        ]),
       ),
       descarteVotos: [],
       descarteProjetos: [],
       aprovados: [],
       projetoEmVotacao: null,
+      mesa: [],
+      fila: [],
+      efeitos: [],
       jaReembaralhou: false,
       historico: [],
       resultado: null,
@@ -150,12 +350,31 @@ export const RepublicaGalatica: Game<EstadoJogo> = {
       turn: {
         order: { first: () => 0, next: ({ ctx }) => (ctx.playOrderPos + 1) % ctx.numPlayers },
         activePlayers: { currentPlayer: 'pautar' },
-        onBegin: ({ G }) => {
-          G.segredo.pauta = G.segredo.baralhoProjetos.splice(0, REGRAS.projetosPorPauta);
+        onBegin: ({ G, ctx }) => {
+          const kheltari = G.comHabilidades && G.jogadores[ctx.currentPlayer]!.raca === 'kheltari';
+          const saque = kheltari ? REGRAS.projetosKheltari : REGRAS.projetosPorPauta;
+          G.segredo.pauta = G.segredo.baralhoProjetos.splice(0, saque);
+          G.segredo.pautaDe = ctx.currentPlayer;
         },
         stages: {
-          pautar: { moves: { pautar: secreta(pautar) } },
+          pautar: {
+            moves: {
+              pautar: secreta(pautar),
+              trocarObjetivo: secreta(trocarObjetivo),
+              escolherObjetivo: secreta(escolherObjetivo),
+              reativar: secreta(reativar),
+            },
+          },
           votar: { moves: { votar: secreta(votar) } },
+          espiar: { moves: { espiar: secreta(espiar), fecharEspiada: secreta(fecharEspiada) } },
+          habilidade: {
+            moves: {
+              usarHabilidade: secreta(usarHabilidade),
+              substituirProjeto: secreta(substituirProjeto),
+              reativar: secreta(reativar),
+              passar: secreta(passar),
+            },
+          },
           apuracao: { moves: { encerrarTurno: secreta(encerrarTurno) } },
         },
       },
@@ -164,5 +383,5 @@ export const RepublicaGalatica: Game<EstadoJogo> = {
 
   endIf: ({ G }) => G.resultado ?? undefined,
   // O tipo de playerView na biblioteca é aberto; a interface lê o retorno como VisaoJogo.
-  playerView: ({ G, ctx, playerID }) => visaoDoJogador(G, ctx.currentPlayer, playerID),
-};
+  playerView: ({ G, playerID }) => visaoDoJogador(G, playerID),
+});

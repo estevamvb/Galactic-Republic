@@ -113,3 +113,17 @@ legend { padding: 0 0 6px; font-weight: 600; }
   .carta.mini { width: 62px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+/* Habilidades */
+.opcao { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.opcao input { width: 20px; height: 20px; accent-color: var(--ciano); }
+.carta.media { width: clamp(120px, 36vw, 180px); }
+.carta.marcada { box-shadow: 0 0 0 4px var(--ciano); }
+.valor-novo { position: absolute; inset: 38% 0 auto; padding: 2px; background: var(--ouro); color: #1c1200; font-weight: 600; font-size: 18px; text-align: center; }
+.selo.aberto { background: var(--ouro); color: #1c1200; inset: 0 0 auto; }
+.efeitos { margin: 0; padding-left: 1.2em; color: var(--texto); }
+.revelado { color: var(--ouro); }
+.reativar summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ciano); }
+.reativar .fila { margin-top: 10px; }
+.plenario .acoes { justify-content: center; }
+.votacao .acoes { justify-content: flex-start; }

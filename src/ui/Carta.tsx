@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { projeto } from '../game/cartas';
+import { comSinal, projeto } from '../game/cartas';
 import type { CartaVoto, Categoria, Objetivo } from '../game/tipos';
 
-export type Pasta = 'racas' | 'projetos' | 'objetivos' | 'votos' | 'versos';
+export type Pasta = 'racas' | 'racas-usadas' | 'projetos' | 'objetivos' | 'votos' | 'versos';
 export const imagem = (pasta: Pasta, nome: string | number) => `${import.meta.env.BASE_URL}cartas/${pasta}/${nome}.webp`;
-export const comSinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 /** Como a carta de Objetivo chama cada categoria. */
 const ADJETIVO: Record<Categoria, string> = {
@@ -42,19 +41,21 @@ export function Carta({ pasta, nome, alt, classe = '', aoClicar, children }: Pro
   );
 }
 
-export function CartaObjetivo({ objetivo, cumprido }: { objetivo: Objetivo; cumprido: boolean }) {
+export function CartaObjetivo({ objetivo, cumprido, aberto = false, aoClicar }: { objetivo: Objetivo; cumprido: boolean; aberto?: boolean; aoClicar?: () => void }) {
   return (
     <Carta
       pasta="objetivos"
       nome={objetivo.tipo === 'especifico' ? objetivo.projeto : objetivo.categoria}
-      alt={`Objetivo: ${nomeObjetivo(objetivo)}${cumprido ? ' (cumprido)' : ''}`}
+      alt={`Objetivo: ${nomeObjetivo(objetivo)}${cumprido ? ' (cumprido)' : ''}${aberto ? ' (revelado a todos)' : ''}`}
+      aoClicar={aoClicar}
       classe={cumprido ? 'cumprida' : ''}
     >
       {cumprido && <span className="selo">Cumprido</span>}
+      {aberto && <span className="selo aberto">Revelado</span>}
     </Carta>
   );
 }
 
-export function CartaDeVoto({ carta, aoClicar }: { carta: CartaVoto; aoClicar?: () => void }) {
-  return <Carta pasta="votos" nome={carta.valor} alt={`Voto ${comSinal(carta.valor)}`} aoClicar={aoClicar} />;
+export function CartaDeVoto({ carta, classe, aoClicar }: { carta: CartaVoto; classe?: string; aoClicar?: () => void }) {
+  return <Carta pasta="votos" nome={carta.valor} alt={`Voto ${comSinal(carta.valor)}`} classe={classe} aoClicar={aoClicar} />;
 }

@@ -64,26 +64,41 @@ describe('informação secreta', () => {
 });
 
 describe.each([2, 3, 4, 5, 6])('partidas completas com %i jogadores', (n) => {
-  it('sempre terminam e nunca perdem ou duplicam cartas', () => {
-    for (let s = 0; s < 12; s++) {
+  it.each([false, true])('terminam sem perder ou duplicar cartas (habilidades: %s)', (habilidades) => {
+    for (let s = 0; s < 18; s++) {
       const estilo = (['neutro', 'opositor', 'aleatorio'] as const)[s % 3]!;
-      const p = simular(n, `s${s}`, estilo, gerador(s), ({ bruto }) => {
-        const G = bruto();
-        const votos = [
-          ...G.segredo.baralhoVotos,
-          ...G.descarteVotos,
-          ...Object.values(G.segredo.votos),
-          ...Object.values(G.jogadores).flatMap((j) => j.mao),
-        ];
-        expect(new Set(votos.map((v) => v.id)).size).toBe(40);
-        expect(votos).toHaveLength(40);
-        const etapa = new Set([...G.aprovados, ...G.descarteProjetos, ...G.segredo.baralhoProjetos, ...G.segredo.pauta]);
-        if (G.projetoEmVotacao) etapa.add(G.projetoEmVotacao);
-        expect(etapa.size).toBe(12);
+      const p = simular(n, `s${s}`, estilo, gerador(s), {
+        habilidades,
+        aCadaJogada: ({ bruto }) => {
+          const G = bruto();
+          const jogadores = Object.values(G.jogadores);
+          const votos = [
+            ...G.segredo.baralhoVotos,
+            ...G.descarteVotos,
+            ...Object.values(G.segredo.votos),
+            ...G.mesa.map((v) => v.carta),
+            ...jogadores.flatMap((j) => j.mao),
+          ];
+          expect(votos).toHaveLength(40);
+          expect(new Set(votos.map((v) => v.id)).size).toBe(40);
+          const projetos = new Set([
+            ...G.aprovados,
+            ...G.descarteProjetos,
+            ...G.segredo.baralhoProjetos,
+            ...G.segredo.pauta,
+            ...(G.projetoEmVotacao ? [G.projetoEmVotacao] : []),
+          ]);
+          expect(projetos.size).toBe(12);
+          const objetivos = [
+            ...G.segredo.baralhoEspecificos,
+            ...G.segredo.baralhoCategorias,
+            ...jogadores.flatMap((j) => [...j.objetivos, ...(j.troca?.opcoes ?? [])]),
+          ];
+          expect(objetivos).toHaveLength(24);
+          expect(new Set(objetivos.map((o) => o.id)).size).toBe(24);
+        },
       });
-      const fim = p.ctx().gameover;
-      expect(fim).toBeTruthy();
-      expect(p.bruto().historico.length).toBeLessThanOrEqual(22);
+      expect(p.ctx().gameover).toBeTruthy();
     }
   });
 });

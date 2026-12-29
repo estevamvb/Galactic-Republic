@@ -23,6 +23,20 @@ export interface CartaVoto {
 export interface Raca {
   id: string;
   nome: string;
+  habilidade: string;
+  /** Permanentes não são gastas. */
+  permanente?: boolean;
+}
+
+/** Voto já revelado. O valor pode mudar por habilidade; a carta física é a mesma. */
+export interface VotoNaMesa {
+  carta: CartaVoto;
+  valor: number;
+}
+
+export interface Efeito {
+  jogador: JogadorId;
+  texto: string;
 }
 
 export interface Jogador {
@@ -31,6 +45,13 @@ export interface Jogador {
   raca: string | null;
   objetivos: Objetivo[];
   mao: CartaVoto[];
+  habilidadeUsada: boolean;
+  /** Ids dos Objetivos abertos para reativar a habilidade. */
+  revelados: string[];
+  /** Thal'Kori: troca em andamento. */
+  troca: { sai: string; opcoes: Objetivo[] } | null;
+  /** Nymorianos: voto que está sendo espiado. */
+  espiada: { alvo: JogadorId; valor: number } | null;
 }
 
 export interface Votacao {
@@ -42,6 +63,9 @@ export interface Votacao {
   bonus: number;
   total: number;
   aprovado: boolean;
+  /** Auraliths: a votação não valeu e o Projeto voltou ao baralho. */
+  anulada: boolean;
+  efeitos: Efeito[];
 }
 
 export interface Classificacao {
@@ -62,6 +86,7 @@ export interface Resultado {
 
 /** Estado completo da partida. Só o "master" o enxerga inteiro. */
 export interface EstadoJogo {
+  comHabilidades: boolean;
   segredo: {
     baralhoVotos: CartaVoto[];
     /** O índice 0 é o topo. */
@@ -70,14 +95,20 @@ export interface EstadoJogo {
     baralhoCategorias: Objetivo[];
     /** Votos virados para baixo na votação atual. */
     votos: Record<JogadorId, CartaVoto>;
-    /** Os 2 Projetos que o jogador da vez está avaliando. */
+    /** Projetos em avaliação e quem os vê. */
     pauta: string[];
+    pautaDe: JogadorId | null;
   };
   jogadores: Record<JogadorId, Jogador>;
   descarteVotos: CartaVoto[];
   descarteProjetos: string[];
   aprovados: string[];
   projetoEmVotacao: string | null;
+  /** Votos revelados, enquanto as habilidades são resolvidas. */
+  mesa: VotoNaMesa[];
+  /** Quem ainda pode usar habilidade nesta votação, na ordem de decisão. */
+  fila: JogadorId[];
+  efeitos: Efeito[];
   jaReembaralhou: boolean;
   historico: Votacao[];
   resultado: Resultado | null;
@@ -85,15 +116,30 @@ export interface EstadoJogo {
 
 /** O que um jogador pode ver. É o único formato que a interface e os bots recebem. */
 export interface VisaoJogo {
+  comHabilidades: boolean;
+  meuId: JogadorId | null;
   eu: Jogador | null;
-  /** Projetos em avaliação; só o jogador da vez recebe esta lista preenchida. */
+  /** Projetos em avaliação; só quem está escolhendo recebe esta lista preenchida. */
   pauta: string[];
-  jogadores: Record<JogadorId, { raca: string | null; cartasNaMao: number; jaVotou: boolean; jaEscolheuRaca: boolean }>;
+  jogadores: Record<
+    JogadorId,
+    {
+      raca: string | null;
+      cartasNaMao: number;
+      jaVotou: boolean;
+      jaEscolheuRaca: boolean;
+      habilidadeUsada: boolean;
+      objetivosRevelados: Objetivo[];
+    }
+  >;
   projetosNoBaralho: number;
   votosNoBaralho: number;
   descarteProjetos: string[];
   aprovados: string[];
   projetoEmVotacao: string | null;
+  mesa: VotoNaMesa[];
+  fila: JogadorId[];
+  efeitos: Efeito[];
   jaReembaralhou: boolean;
   historico: Votacao[];
   resultado: Resultado | null;

@@ -10,7 +10,7 @@ Requer Node.js 22 ou mais recente.
 npm install
 npm run dev       # abre o jogo em modo de desenvolvimento
 npm test          # testa as regras e joga partidas completas
-npm run simular   # mede duração, aprovação e empates com bots
+npm run simular   # mede duração, empates e equilíbrio das raças com bots
 npm run build     # gera a página estática em dist/
 ```
 
@@ -26,9 +26,9 @@ npm run build     # gera a página estática em dist/
 
 ## Etapas
 
-1. **Jogo base (atual):** pauta, votação, bônus, objetivos e fim de partida, com bots ou passando o aparelho.
-2. **Habilidades das raças:** textos das cartas do Protótipo V1.
-3. **Playtest:** registro das partidas para análise.
+1. **Jogo base (pronto):** pauta, votação, bônus, objetivos e fim de partida, com bots ou passando o aparelho.
+2. **Habilidades das raças (pronto):** textos das cartas do Protótipo V1.
+3. **Playtest (próxima):** registro das partidas para análise.
 4. **Multiplayer online:** avaliar P2P ou servidor próprio.
 
 ## Publicar no GitHub Pages

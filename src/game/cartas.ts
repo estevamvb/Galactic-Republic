@@ -54,20 +54,52 @@ export const OBJETIVOS_CATEGORIA: Objetivo[] = (Object.keys(CATEGORIAS) as Categ
   [1, 2, 3].map((n) => ({ id: `obj-${categoria}-${n}`, tipo: 'categoria' as const, categoria })),
 );
 
-/** Habilidades ficam fora desta etapa: manual e cartas divergem em 6 raças. */
+/** Textos das cartas do Protótipo V1, que valem sobre os do manual 1.0. */
 export const RACAS: Raca[] = [
-  ['terraqueos', 'Terráqueos'],
-  ['varkhianos', 'Varkhianos'],
-  ['elyndris', 'Elyndris'],
-  ['thal-kori', "Thal'Kori"],
-  ['zyrakianos', 'Zyrakianos'],
-  ['odrak', 'Odrak'],
-  ['nymorianos', 'Nymorianos'],
-  ['kheltari', 'Kheltari'],
-  ['auraliths', 'Auraliths'],
-  ['dravenn', 'Dravenn'],
-  ['sythari', 'Sythari'],
-  ['morvaks', 'Morvaks'],
-].map(([id, nome]) => ({ id: id!, nome: nome! }));
+  { id: 'terraqueos', nome: 'Terráqueos', habilidade: 'Altere uma carta de voto de Negativa para Positiva.' },
+  { id: 'varkhianos', nome: 'Varkhianos', habilidade: 'Altere uma carta de voto de Positiva para Negativa.' },
+  { id: 'elyndris', nome: 'Elyndris', habilidade: 'Dobre uma carta de voto adversária.' },
+  {
+    id: 'thal-kori',
+    nome: "Thal'Kori",
+    habilidade: 'Troque sem revelar, no seu turno, uma de suas cartas de Objetivo: saque 2 novas e escolha uma.',
+  },
+  { id: 'zyrakianos', nome: 'Zyrakianos', habilidade: 'Dobre uma carta de voto sua.' },
+  {
+    id: 'odrak',
+    nome: 'Odrak',
+    habilidade: 'Descarte uma das cartas de voto reveladas e jogue no lugar uma carta da sua mão.',
+  },
+  {
+    id: 'nymorianos',
+    nome: 'Nymorianos',
+    habilidade: 'A cada votação, veja secretamente a carta utilizada por um jogador antes de embaralhar.',
+    permanente: true,
+  },
+  {
+    id: 'kheltari',
+    nome: 'Kheltari',
+    habilidade: 'Ao escolher um Projeto para votação, saque 4 cartas em vez de 2.',
+    permanente: true,
+  },
+  {
+    id: 'auraliths',
+    nome: 'Auraliths',
+    habilidade: 'Anule a votação após a revelação: o Projeto volta ao topo do baralho e os votos são descartados.',
+  },
+  {
+    id: 'dravenn',
+    nome: 'Dravenn',
+    habilidade: 'Divida pela metade todas as cartas de voto adversárias (arredondado para baixo).',
+  },
+  {
+    id: 'sythari',
+    nome: 'Sythari',
+    habilidade: 'Após a revelação, troque o Projeto: saque 2, escolha um novo e descarte o substituído.',
+  },
+  { id: 'morvaks', nome: 'Morvaks', habilidade: 'Descarte e remova da votação uma carta de voto revelada.' },
+];
 
-export const nomeRaca = (id: string | null) => RACAS.find((r) => r.id === id)?.nome ?? '';
+export const raca = (id: string | null) => RACAS.find((r) => r.id === id);
+export const nomeRaca = (id: string | null) => raca(id)?.nome ?? '';
+export const comSinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');

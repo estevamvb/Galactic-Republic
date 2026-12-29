@@ -1,7 +1,8 @@
-import { nomeRaca, projeto } from '../game/cartas';
+import { comSinal, nomeRaca, projeto } from '../game/cartas';
 import { objetivosCumpridos } from '../game/regras';
 import type { JogadorId, Resultado, VisaoJogo } from '../game/tipos';
-import { CartaObjetivo, comSinal, imagem } from './Carta';
+import { CartaObjetivo, imagem } from './Carta';
+import { Efeitos } from './Habilidades';
 import { Historico, Votos } from './Mesa';
 
 interface Props {
@@ -31,6 +32,7 @@ export function Final({ resultado, visao, nome, aoRepetir, aoSair }: Props) {
             Última votação: {projeto(ultima.projeto).nome}, total {comSinal(ultima.total)}.
           </p>
           <Votos votos={ultima.votos} />
+          <Efeitos efeitos={ultima.efeitos} nome={nome} />
           <div className="acoes">
             <button className="principal" onClick={aoRepetir}>
               Jogar de novo

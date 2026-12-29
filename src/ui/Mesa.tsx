@@ -1,10 +1,11 @@
 import { useState, useSyncExternalStore } from 'react';
-import { nomeRaca, projeto } from '../game/cartas';
+import { comSinal, nomeRaca, projeto, raca } from '../game/cartas';
 import { bonusDe, objetivosCumpridos } from '../game/regras';
 import type { JogadorId, VisaoJogo } from '../game/tipos';
 import { temPendencia, type Sessao } from '../sessao/sessaoLocal';
-import { Carta, CartaDeVoto, CartaObjetivo, comSinal, imagem } from './Carta';
+import { Carta, CartaDeVoto, CartaObjetivo, imagem, nomeObjetivo } from './Carta';
 import { Final } from './Final';
+import { Efeitos, Espiar, Janela, Pautar } from './Habilidades';
 
 export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: () => void; aoRepetir: () => void }) {
   const foto = useSyncExternalStore(sessao.assinar, sessao.foto);
@@ -40,14 +41,15 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
     );
   }
 
-  const jogar = (jogada: string, indice?: number) => {
-    sessao.jogar(eu ?? humanos[0]!, jogada, ...(indice === undefined ? [] : [indice]));
+  const jogar = (jogada: string, ...args: unknown[]) => {
+    sessao.jogar(eu ?? humanos[0]!, jogada, ...args);
   };
   function seguir() {
     // A apuração é vista por todos: pede confirmação antes de mostrar segredos de novo.
     setComAparelho(null);
     jogar('encerrarTurno');
   }
+  const minhaVez = eu !== undefined && temPendencia(foto, eu);
   const faseRaca = foto.etapa === 'raca';
 
   return (
@@ -70,14 +72,23 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
             ? s.jaEscolheuRaca ? 'Raça escolhida' : 'Escolhendo raça'
             : foto.etapa === 'votar'
               ? s.jaVotou ? 'Votou' : 'Decidindo o voto'
+              : foto.etapa === 'habilidade' && v.fila[0] === j ? 'Decidindo a habilidade'
               : preside ? 'Preside a sessão' : 'Aguardando';
           return (
             <li key={j} className={preside ? 'preside' : ''}>
-              {s.raca ? <img src={imagem('racas', s.raca)} alt="" /> : <span className="vazio" />}
+              {s.raca ? <img src={imagem(s.habilidadeUsada ? 'racas-usadas' : 'racas', s.raca)} alt="" /> : <span className="vazio" />}
               <div>
                 <strong>{a.nome}</strong>
-                <span>{nomeRaca(s.raca)}</span>
-                <span className={s.jaVotou ? 'votou' : ''}>{situacao}</span>
+                <span title={raca(s.raca)?.habilidade}>
+                  {nomeRaca(s.raca)}
+                  {s.habilidadeUsada && ' (usada)'}
+                </span>
+                <span className={foto.etapa === 'votar' && s.jaVotou ? 'votou' : ''}>{situacao}</span>
+                {s.objetivosRevelados.map((o) => (
+                  <span key={o.id} className="revelado">
+                    Objetivo: {nomeObjetivo(o)}
+                  </span>
+                ))}
               </div>
             </li>
           );
@@ -85,23 +96,19 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
       </ul>
 
       <section className="plenario" aria-live="polite">
-        {faseRaca && <EscolhaDeRaca v={v} podeAgir={eu !== undefined && temPendencia(foto, eu)} jogar={jogar} />}
+        {faseRaca && <EscolhaDeRaca v={v} podeAgir={minhaVez} jogar={jogar} />}
         {foto.etapa === 'pautar' &&
           (eu === atual ? (
-            <>
-              <h2>Escolha o Projeto que vai a votação</h2>
-              <p>O outro volta ao topo do baralho e será visto pelo próximo senador.</p>
-              <div className="fila">
-                {v.pauta.map((id, i) => (
-                  <Carta key={id} pasta="projetos" nome={id} alt={projeto(id).nome} classe="grande" aoClicar={() => jogar('pautar', i)} />
-                ))}
-              </div>
-            </>
+            <Pautar v={v} jogar={jogar} />
           ) : (
             <h2>{nome(atual)} está escolhendo o Projeto</h2>
           ))}
-        {foto.etapa === 'votar' && <EmVotacao v={v} podeVotar={eu !== undefined && temPendencia(foto, eu)} />}
-        {emApuracao && <Apuracao v={v} aoSeguir={seguir} />}
+        {foto.etapa === 'votar' && <EmVotacao v={v} podeVotar={minhaVez} />}
+        {foto.etapa === 'espiar' && <Espiar v={v} souEu={minhaVez} nome={nome} jogar={jogar} />}
+        {foto.etapa === 'habilidade' && (
+          <Janela key={v.fila[0]} v={v} souEu={minhaVez} nome={nome} jogar={jogar} />
+        )}
+        {emApuracao && <Apuracao v={v} nome={nome} aoSeguir={seguir} />}
       </section>
 
       <section className="aprovados">
@@ -123,7 +130,7 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
             <h2>Seus Objetivos secretos</h2>
             <div className="fila">
               {v.eu!.objetivos.map((o, i) => (
-                <CartaObjetivo key={o.id} objetivo={o} cumprido={objetivosCumpridos(v.eu!.objetivos, v.aprovados)[i]!} />
+                <CartaObjetivo key={o.id} objetivo={o} cumprido={objetivosCumpridos(v.eu!.objetivos, v.aprovados)[i]!} aberto={v.eu!.revelados.includes(o.id)} />
               ))}
             </div>
           </div>
@@ -152,7 +159,7 @@ function EscolhaDeRaca({ v, podeAgir, jogar }: { v: VisaoJogo; podeAgir: boolean
   return (
     <>
       <h2>Escolha a raça que você vai representar</h2>
-      <p>Nesta etapa do protótipo as habilidades ainda não têm efeito.</p>
+      <p>{v.comHabilidades ? 'A habilidade vale para a partida toda. A sua raça fica à vista de todos.' : 'Partida sem habilidades: a raça é só ilustrativa.'}</p>
       <div className="fila">
         {v.eu!.opcoesRaca.map((id, i) => (
           <Carta key={id} pasta="racas" nome={id} alt={nomeRaca(id)} classe="grande" aoClicar={() => jogar('escolherRaca', i)} />
@@ -189,7 +196,7 @@ function EmVotacao({ v, podeVotar }: { v: VisaoJogo; podeVotar: boolean }) {
   );
 }
 
-function Apuracao({ v, aoSeguir }: { v: VisaoJogo; aoSeguir: () => void }) {
+function Apuracao({ v, nome, aoSeguir }: { v: VisaoJogo; nome: (j: JogadorId) => string; aoSeguir: () => void }) {
   const r = v.historico.at(-1)!;
   return (
     <div className="votacao">
@@ -198,9 +205,11 @@ function Apuracao({ v, aoSeguir }: { v: VisaoJogo; aoSeguir: () => void }) {
         <h2>{projeto(r.projeto).nome}</h2>
         <Votos votos={r.votos} />
         <p className={`veredito ${r.aprovado ? 'sim' : 'nao'}`}>
-          <strong>{comSinal(r.total)}</strong> {r.aprovado ? 'Aprovado' : 'Rejeitado'}
+          <strong>{comSinal(r.total)}</strong> {r.anulada ? 'Votação anulada' : r.aprovado ? 'Aprovado' : 'Rejeitado'}
         </p>
         {r.bonus > 0 && <p>O total inclui {comSinal(r.bonus)} de bônus.</p>}
+        {r.anulada && <p>O Projeto voltou ao topo do baralho.</p>}
+        <Efeitos efeitos={r.efeitos} nome={nome} />
         <button className="principal" onClick={aoSeguir}>
           Próximo turno
         </button>
@@ -209,12 +218,22 @@ function Apuracao({ v, aoSeguir }: { v: VisaoJogo; aoSeguir: () => void }) {
   );
 }
 
+/** Habilidades geram valores sem carta própria, como 0 ou +16: usa a carta mais próxima com o valor por cima. */
+function VotoFinal({ valor }: { valor: number }) {
+  const daCarta = Math.min(10, Math.max(-10, valor)) || 1;
+  return (
+    <Carta pasta="votos" nome={daCarta} alt={`Voto ${comSinal(valor)}`} classe="mini">
+      {daCarta !== valor && <span className="valor-novo">{comSinal(valor)}</span>}
+    </Carta>
+  );
+}
+
 export function Votos({ votos }: { votos: number[] }) {
   return (
     <div className="fila">
       {votos.map((valor, i) => (
         <div key={i} className="revelar" style={{ animationDelay: `${i * 180}ms` }}>
-          <Carta pasta="votos" nome={valor} alt={`Voto ${comSinal(valor)}`} classe="mini" />
+          <VotoFinal valor={valor} />
         </div>
       ))}
     </div>
@@ -230,7 +249,8 @@ export function Historico({ v, nome }: { v: VisaoJogo; nome: (j: JogadorId) => s
           <li key={r.turno}>
             <strong>{projeto(r.projeto).nome}</strong>, pautado por {nome(r.propositor)}: {r.votos.map(comSinal).join(', ')}
             {r.bonus > 0 && `, bônus ${comSinal(r.bonus)}`}. Total {comSinal(r.total)},{' '}
-            <span className={r.aprovado ? 'sim' : 'nao'}>{r.aprovado ? 'aprovado' : 'rejeitado'}</span>.
+            <span className={r.aprovado ? 'sim' : 'nao'}>{r.anulada ? 'votação anulada' : r.aprovado ? 'aprovado' : 'rejeitado'}</span>.
+            {r.efeitos.map((e) => ` ${nome(e.jogador)} ${e.texto}.`)}
           </li>
         ))}
       </ol>

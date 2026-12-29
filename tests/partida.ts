@@ -1,10 +1,10 @@
 import { Client } from 'boardgame.io/client';
 import { decidir, type Estilo } from '../src/game/bots';
-import { RepublicaGalatica } from '../src/game/jogo';
+import { criarJogo } from '../src/game/jogo';
 import type { EstadoJogo, VisaoJogo } from '../src/game/tipos';
 
-export function criarPartida(numPlayers: number, seed: string) {
-  const client = Client({ game: { ...RepublicaGalatica, seed }, numPlayers, debug: false });
+export function criarPartida(numPlayers: number, seed: string, habilidades = false) {
+  const client = Client({ game: { ...criarJogo({ habilidades }), seed }, numPlayers, debug: false });
   return {
     client,
     /** Estado completo, sem passar por playerView. */
@@ -27,15 +27,18 @@ export function simular(
   seed: string,
   estilo: Estilo,
   sorteio: () => number,
-  aCadaJogada?: (p: ReturnType<typeof criarPartida>) => void,
+  { habilidades = false, aCadaJogada }: { habilidades?: boolean; aCadaJogada?: (p: ReturnType<typeof criarPartida>) => void } = {},
 ) {
-  const p = criarPartida(numPlayers, seed);
+  const p = criarPartida(numPlayers, seed, habilidades);
   for (let n = 0; n < 1000 && !p.ctx().gameover; n++) {
     const [j, etapa] = Object.entries(p.ctx().activePlayers!).find(
       ([id, e]) =>
         !(e === 'votar' && p.bruto().segredo.votos[id]) && !(e === 'raca' && p.bruto().jogadores[id]!.raca),
     )!;
-    p.jogar(j, ...decidir(etapa, p.ver(j), estilo, sorteio));
+    const [nome, ...args] = decidir(etapa, p.ver(j), estilo, sorteio);
+    const antes = p.client.store.getState()._stateID;
+    p.jogar(j, nome, ...args);
+    if (p.client.store.getState()._stateID === antes) throw new Error(`Jogada recusada: ${nome} ${JSON.stringify(args)}`);
     aCadaJogada?.(p);
   }
   return p;

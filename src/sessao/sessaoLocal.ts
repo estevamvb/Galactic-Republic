@@ -7,7 +7,7 @@ import type { Ctx } from 'boardgame.io';
 import { Client } from 'boardgame.io/client';
 import { Local } from 'boardgame.io/multiplayer';
 import { decidir, type Estilo } from '../game/bots';
-import { RepublicaGalatica } from '../game/jogo';
+import { criarJogo } from '../game/jogo';
 import type { JogadorId, Resultado, VisaoJogo } from '../game/tipos';
 
 export interface Assento {
@@ -34,12 +34,17 @@ export function temPendencia(foto: Foto, j: JogadorId): boolean {
   return true;
 }
 
-export function criarSessao(assentos: Assento[]) {
+export interface Opcoes {
+  habilidades: boolean;
+}
+
+export function criarSessao(assentos: Assento[], opcoes: Opcoes) {
+  const game = criarJogo(opcoes);
   const multiplayer = Local();
   const matchID = crypto.randomUUID();
   const ids = assentos.map((_, i) => String(i));
   const clientes = ids.map((playerID) =>
-    Client({ game: RepublicaGalatica, numPlayers: ids.length, multiplayer, matchID, playerID, debug: false }),
+    Client({ game, numPlayers: ids.length, multiplayer, matchID, playerID, debug: false }),
   );
   const estilos = ids.map(() => ESTILOS[Math.floor(Math.random() * ESTILOS.length)]!);
 
@@ -80,6 +85,7 @@ export function criarSessao(assentos: Assento[]) {
 
   return {
     assentos,
+    opcoes,
     jogar,
     foto: () => foto,
     assinar(avisar: () => void) {

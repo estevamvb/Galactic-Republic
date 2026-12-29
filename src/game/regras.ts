@@ -5,6 +5,7 @@ import type { Classificacao, EstadoJogo, JogadorId, Objetivo, Resultado } from '
 export const REGRAS = {
   cartasNaMao: 3,
   projetosPorPauta: 2,
+  projetosKheltari: 4,
   bonus: 5,
 } as const;
 

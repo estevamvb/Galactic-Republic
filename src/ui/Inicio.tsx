@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Assento } from '../sessao/sessaoLocal';
+import type { Assento, Opcoes } from '../sessao/sessaoLocal';
 import { imagem } from './Carta';
 
 const PADRAO: Assento[] = [
@@ -11,9 +11,10 @@ const PADRAO: Assento[] = [
   { nome: 'Senador Rigel', tipo: 'bot' },
 ];
 
-export function Inicio({ aoComecar }: { aoComecar: (a: Assento[]) => void }) {
+export function Inicio({ aoComecar }: { aoComecar: (a: Assento[], o: Opcoes) => void }) {
   const [quantos, setQuantos] = useState(4);
   const [assentos, setAssentos] = useState(PADRAO);
+  const [habilidades, setHabilidades] = useState(true);
   const ativos = assentos.slice(0, quantos);
   const semHumano = !ativos.some((a) => a.tipo === 'humano');
 
@@ -30,7 +31,7 @@ export function Inicio({ aoComecar }: { aoComecar: (a: Assento[]) => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          aoComecar(ativos.map((a, i) => ({ ...a, nome: a.nome.trim() || `Jogador ${i + 1}` })));
+          aoComecar(ativos.map((a, i) => ({ ...a, nome: a.nome.trim() || `Jogador ${i + 1}` })), { habilidades });
         }}
       >
         <h1>República Galática</h1>
@@ -68,6 +69,11 @@ export function Inicio({ aoComecar }: { aoComecar: (a: Assento[]) => void }) {
             </li>
           ))}
         </ol>
+
+        <label className="opcao">
+          <input type="checkbox" checked={habilidades} onChange={(e) => setHabilidades(e.target.checked)} />
+          Jogar com as habilidades das raças
+        </label>
 
         <button className="principal" disabled={semHumano}>
           Abrir a sessão
