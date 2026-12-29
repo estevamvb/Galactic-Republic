@@ -1,4 +1,4 @@
-/** Telas das habilidades de raça: espiar, agir após a revelação, ordenar Projetos e trocar Objetivo. */
+/** Telas das habilidades de raça: agir após a revelação, ordenar Projetos e trocar Objetivo. */
 import { useState } from 'react';
 import { comSinal, projeto, raca } from '../game/cartas';
 import { alvoValido, novoValor } from '../game/habilidades';
@@ -173,37 +173,6 @@ export function Separar({ v, souEu, nome, jogar }: { v: VisaoJogo; souEu: boolea
           </button>
         )}
         <button onClick={() => jogar('naoSeparar')}>Não usar agora</button>
-      </div>
-    </>
-  );
-}
-
-export function Espiar({ v, souEu, nome, jogar }: { v: VisaoJogo; souEu: boolean; nome: Nome; jogar: Jogar }) {
-  if (!souEu) return <h2>Os Nymorianos estão espiando um voto</h2>;
-  const espiada = v.eu!.espiada;
-  if (espiada) {
-    return (
-      <>
-        <h2>Voto de {nome(espiada.alvo)}</h2>
-        <Carta pasta="votos" nome={espiada.valor} alt={`Voto ${comSinal(espiada.valor)}`} />
-        <button className="principal" onClick={() => jogar('fecharEspiada')}>
-          Embaralhar e revelar os votos
-        </button>
-      </>
-    );
-  }
-  return (
-    <>
-      <h2>De quem você quer ver o voto?</h2>
-      <p>Só você verá a carta, antes de os votos serem embaralhados.</p>
-      <div className="acoes">
-        {Object.keys(v.jogadores)
-          .filter((j) => j !== v.meuId)
-          .map((j) => (
-            <button key={j} onClick={() => jogar('espiar', j)}>
-              {nome(j)}
-            </button>
-          ))}
       </div>
     </>
   );

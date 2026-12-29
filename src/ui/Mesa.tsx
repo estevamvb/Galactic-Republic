@@ -5,12 +5,14 @@ import type { JogadorId, VisaoJogo } from '../game/tipos';
 import { temPendencia, type Sessao } from '../sessao/sessaoLocal';
 import { Carta, CartaDeVoto, CartaObjetivo, imagem, nomeObjetivo } from './Carta';
 import { Final } from './Final';
-import { Efeitos, Espiar, Janela, Pautar, Separar } from './Habilidades';
+import { Efeitos, Janela, Pautar, Separar } from './Habilidades';
 
 export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: () => void; aoRepetir: () => void }) {
   const foto = useSyncExternalStore(sessao.assinar, sessao.foto);
   /** Pessoa que está com o aparelho, quando há mais de uma. */
   const [comAparelho, setComAparelho] = useState<JogadorId | null>(null);
+  /** Nymorianos: o próximo toque na mão descarta a carta em vez de votar. */
+  const [trocandoVoto, setTrocandoVoto] = useState(false);
   if (!foto) return null;
 
   const { assentos } = sessao;
@@ -51,6 +53,13 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
   }
   const minhaVez = eu !== undefined && temPendencia(foto, eu);
   const faseRaca = foto.etapa === 'raca';
+  const vaiVotar = foto.etapa === 'votar' && minhaVez;
+  const podeTrocarVoto = vaiVotar && v.comHabilidades && v.eu!.raca === 'nymorianos' && !v.eu!.trocouVoto;
+  const descartando = podeTrocarVoto && trocandoVoto;
+  function tocarVoto(i: number) {
+    setTrocandoVoto(false);
+    jogar(descartando ? 'trocarVoto' : 'votar', i);
+  }
 
   return (
     <main className="mesa">
@@ -103,8 +112,7 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
           ) : (
             <h2>{nome(atual)} está escolhendo o Projeto</h2>
           ))}
-        {foto.etapa === 'votar' && <EmVotacao v={v} podeVotar={minhaVez} />}
-        {foto.etapa === 'espiar' && <Espiar v={v} souEu={minhaVez} nome={nome} jogar={jogar} />}
+        {foto.etapa === 'votar' && <EmVotacao v={v} podeVotar={minhaVez} descartando={descartando} />}
         {foto.etapa === 'separar' && <Separar key={v.fila[0]} v={v} souEu={minhaVez} nome={nome} jogar={jogar} />}
         {foto.etapa === 'habilidade' && (
           <Janela key={v.fila[0]} v={v} souEu={minhaVez} nome={nome} jogar={jogar} />
@@ -142,10 +150,15 @@ export function Mesa({ sessao, aoSair, aoRepetir }: { sessao: Sessao; aoSair: ()
                 <CartaDeVoto
                   key={c.id}
                   carta={c}
-                  aoClicar={foto.etapa === 'votar' && temPendencia(foto, eu) ? () => jogar('votar', i) : undefined}
+                  aoClicar={vaiVotar ? () => tocarVoto(i) : undefined}
                 />
               ))}
             </div>
+            {podeTrocarVoto && (
+              <button className="trocar-voto" onClick={() => setTrocandoVoto(!descartando)}>
+                {descartando ? 'Voltar sem trocar' : 'Usar habilidade: trocar uma carta'}
+              </button>
+            )}
           </div>
         </section>
       )}
@@ -170,7 +183,7 @@ function EscolhaDeRaca({ v, podeAgir, jogar }: { v: VisaoJogo; podeAgir: boolean
   );
 }
 
-function EmVotacao({ v, podeVotar }: { v: VisaoJogo; podeVotar: boolean }) {
+function EmVotacao({ v, podeVotar, descartando }: { v: VisaoJogo; podeVotar: boolean; descartando: boolean }) {
   const id = v.projetoEmVotacao!;
   const bonus = bonusDe(id, v.aprovados);
   const votantes = Object.values(v.jogadores);
@@ -190,7 +203,9 @@ function EmVotacao({ v, podeVotar }: { v: VisaoJogo; podeVotar: boolean }) {
           ))}
         </div>
         <p className="chamada">
-          {podeVotar ? 'Escolha uma das suas cartas de voto.' : `${votantes.filter((s) => s.jaVotou).length} de ${votantes.length} votos na urna.`}
+          {descartando
+            ? 'Escolha a carta que você descarta. Outra entra no lugar, e depois você vota.'
+            : podeVotar ? 'Escolha uma das suas cartas de voto.' : `${votantes.filter((s) => s.jaVotou).length} de ${votantes.length} votos na urna.`}
         </p>
       </div>
     </div>

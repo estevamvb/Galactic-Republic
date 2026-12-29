@@ -54,7 +54,7 @@ export const OBJETIVOS_CATEGORIA: Objetivo[] = (Object.keys(CATEGORIAS) as Categ
   [1, 2, 3].map((n) => ({ id: `obj-${categoria}-${n}`, tipo: 'categoria' as const, categoria })),
 );
 
-/** Textos das cartas do Protótipo V1, que valem sobre os do manual 1.0. */
+/** Textos das cartas do Protótipo V1, com as mudanças posteriores de Estevam (ver docs/regras.md). */
 export const RACAS: Raca[] = [
   { id: 'terraqueos', nome: 'Terráqueos', habilidade: 'Altere uma carta de voto de Negativa para Positiva.' },
   { id: 'varkhianos', nome: 'Varkhianos', habilidade: 'Altere uma carta de voto de Positiva para Negativa.' },
@@ -73,7 +73,7 @@ export const RACAS: Raca[] = [
   {
     id: 'nymorianos',
     nome: 'Nymorianos',
-    habilidade: 'A cada votação, veja secretamente a carta utilizada por um jogador antes de embaralhar.',
+    habilidade: 'Após uma carta de projeto ter sido selecionada para a votação, você pode descartar uma carta de voto de sua mão e sacar uma nova do deck de cartas de votos.',
     permanente: true,
   },
   {

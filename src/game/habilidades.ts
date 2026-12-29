@@ -2,9 +2,6 @@
 import { comSinal } from './cartas';
 import type { Objetivo, VotoNaMesa } from './tipos';
 
-/** Raças que agem com os votos na mesa, ainda fechados e antes de embaralhar. */
-export const ANTES_DE_EMBARALHAR = ['nymorianos', 'zyrakianos'];
-
 /** Raças que agem depois da revelação e antes do resultado. */
 export const APOS_REVELACAO = [
   'terraqueos', 'varkhianos', 'elyndris', 'odrak', 'auraliths', 'dravenn', 'sythari', 'morvaks',

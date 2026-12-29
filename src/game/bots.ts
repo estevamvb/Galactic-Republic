@@ -117,14 +117,16 @@ export function decidir(etapa: string, v: VisaoJogo, estilo: Estilo, sorteio: ()
     }
     case 'votar': {
       const { mao } = eu;
+      const quer = interesse(v, v.projetoEmVotacao!) > 0;
+      if (v.comHabilidades && eu.raca === 'nymorianos' && !eu.trocouVoto) {
+        // Descarta a carta que menos serve ao que o bot costuma votar.
+        if (estilo === 'aleatorio') {
+          if (sorteio() < 0.5) return ['trocarVoto', qualquer(mao.length)];
+        } else return ['trocarVoto', melhor(mao, (c) => (estilo === 'opositor' && !quer ? c.valor : -c.valor))];
+      }
       if (estilo === 'aleatorio') return ['votar', qualquer(mao.length)];
-      if (interesse(v, v.projetoEmVotacao!) > 0) return ['votar', melhor(mao, (c) => c.valor)];
+      if (quer) return ['votar', melhor(mao, (c) => c.valor)];
       return ['votar', melhor(mao, (c) => (estilo === 'opositor' ? -c.valor : -Math.abs(c.valor)))];
-    }
-    case 'espiar': {
-      if (eu.espiada) return ['fecharEspiada'];
-      const outros = Object.keys(v.jogadores).filter((j) => j !== v.meuId);
-      return ['espiar', outros[qualquer(outros.length)]];
     }
     case 'separar':
       return decidirSeparar(v, estilo, sorteio);

@@ -52,8 +52,8 @@ export interface Jogador {
   revelados: string[];
   /** Thal'Kori: troca em andamento. */
   troca: { sai: string; opcoes: Objetivo[] } | null;
-  /** Nymorianos: voto que está sendo espiado. */
-  espiada: { alvo: JogadorId; valor: number } | null;
+  /** Nymorianos: já trocou uma carta da mão nesta votação. */
+  trocouVoto: boolean;
 }
 
 export interface Votacao {

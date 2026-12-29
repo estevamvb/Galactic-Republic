@@ -5,7 +5,7 @@ import { criarPartida, gerador, simular } from './partida';
 type Partida = ReturnType<typeof criarPartida>;
 
 /** Procura uma partida em que o jogador `dono` recebe a raça e os outros ficam sem as raças de `evitar`. */
-function comRaca(raca: string, dono = '0', n = 3, evitar: string[] = ['nymorianos', 'kheltari', 'zyrakianos']): Partida {
+function comRaca(raca: string, dono = '0', n = 3, evitar: string[] = ['kheltari', 'zyrakianos']): Partida {
   for (let s = 0; s < 3000; s++) {
     const p = criarPartida(n, `${raca}${s}`, true);
     const opcoes = Object.entries(p.bruto().jogadores).map(([j, { opcoesRaca }]) =>
@@ -119,7 +119,7 @@ describe('habilidades após a revelação', () => {
 
 describe('habilidades permanentes', () => {
   it('Kheltari veem 4 Projetos e ordenam os preteridos', () => {
-    const p = comRaca('kheltari', '0', 3, ['nymorianos']);
+    const p = comRaca('kheltari', '0', 3, []);
     const [a, b, c, d] = p.ver('0').pauta;
     expect(d).toBeDefined();
     p.jogar('0', 'pautar', 1, [2, 0, 1]);
@@ -127,17 +127,42 @@ describe('habilidades permanentes', () => {
     expect(p.bruto().segredo.baralhoProjetos.slice(0, 3)).toEqual([d, a, c]);
   });
 
-  it('Nymorianos veem um voto que ninguém mais vê, sem gastar a habilidade', () => {
-    const p = comRaca('nymorianos', '1', 3, ['kheltari', 'zyrakianos']);
+  it('Nymorianos trocam uma carta da mão por votação, antes de votar', () => {
+    const p = comRaca('nymorianos', '1');
+    p.jogar('1', 'trocarVoto', 0);
+    expect(p.bruto().descarteVotos).toEqual([]);
     p.jogar('0', 'pautar', 0);
-    votarTodos(p);
-    const voto = p.bruto().segredo.votos['2']!;
-    p.jogar('1', 'espiar', '2');
-    expect(p.ver('1').eu!.espiada).toEqual({ alvo: '2', valor: voto.valor });
-    expect(JSON.stringify({ ...p.ver('0'), eu: null })).not.toContain('espiada');
-    p.jogar('1', 'fecharEspiada');
+    const [sai, ...ficam] = p.ver('1').eu!.mao;
+    const topo = p.bruto().segredo.baralhoVotos[0]!;
+    p.jogar('0', 'trocarVoto', 0);
+    p.jogar('1', 'trocarVoto', 0);
+    p.jogar('1', 'trocarVoto', 0);
+    expect(p.ver('1').eu!.mao).toEqual([...ficam, topo]);
+    expect(p.bruto().descarteVotos).toEqual([sai]);
+    expect(JSON.stringify({ ...p.ver('0'), eu: null })).not.toContain(`"${sai!.id}"`);
     expect(p.bruto().jogadores['1']!.habilidadeUsada).toBe(false);
-    expect(p.bruto().segredo.votos).toEqual({});
+    votarTodos(p);
+    expect(p.bruto().efeitos.length + (p.bruto().historico[0]?.efeitos.length ?? 0)).toBe(1);
+  });
+
+  it('Nymorianos não trocam depois de votar e podem trocar de novo na votação seguinte', () => {
+    const p = comRaca('nymorianos', '1');
+    p.jogar('0', 'pautar', 0);
+    p.jogar('1', 'votar', 0);
+    p.jogar('1', 'trocarVoto', 0);
+    expect(p.bruto().jogadores['1']!.trocouVoto).toBe(false);
+    p.jogar('0', 'votar', 0);
+    p.jogar('2', 'votar', 0);
+    ateVezDe(p, 'ninguém');
+    p.jogar('0', 'encerrarTurno');
+    for (let t = 1; t < 3; t++) {
+      p.jogar(p.ctx().currentPlayer, 'pautar', 0);
+      p.jogar('1', 'trocarVoto', 0);
+      expect(p.bruto().jogadores['1']!.trocouVoto).toBe(true);
+      votarTodos(p);
+      ateVezDe(p, 'ninguém');
+      p.jogar('0', 'encerrarTurno');
+    }
   });
 });
 

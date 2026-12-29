@@ -2,7 +2,7 @@
 import type { Ctx, Game, LongFormMove, MoveFn } from 'boardgame.io';
 import { INVALID_MOVE } from 'boardgame.io/core';
 import { comSinal, OBJETIVOS_CATEGORIA, OBJETIVOS_ESPECIFICOS, PROJETOS, projeto as dadosProjeto, RACAS, VOTOS } from './cartas';
-import { alvoValido, ANTES_DE_EMBARALHAR, APOS_REVELACAO, descreverMudanca, novoValor, podeAgir, temUso } from './habilidades';
+import { alvoValido, APOS_REVELACAO, descreverMudanca, novoValor, podeAgir, temUso } from './habilidades';
 import { apurar, REGRAS, verificarFim } from './regras';
 import type { EstadoJogo, JogadorId, VisaoJogo } from './tipos';
 
@@ -82,6 +82,7 @@ const pautar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, events }, indice: number
   segredo.baralhoProjetos.unshift(...(ordem ? ordem.map((i) => preteridos[i]!) : preteridos));
   segredo.pauta = [];
   segredo.pautaDe = null;
+  for (const j of ctx.playOrder) G.jogadores[j]!.trocouVoto = false;
   events.setActivePlayers({ all: 'votar' });
 };
 
@@ -102,15 +103,15 @@ const ordemDeDecisao = (G: EstadoJogo, ctx: Ctx): JogadorId[] =>
 
 type Eventos = Parameters<MoveFn<EstadoJogo>>[0]['events'];
 
-/** Habilidades usadas com os votos ainda fechados. Quando ninguém mais decide, revela. */
+/** Zyrakianos decidem com os votos ainda fechados. Quando ninguém mais decide, revela. */
 function avancarAntes(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: Eventos) {
   G.fila = G.fila.filter((id) => {
     const j = G.jogadores[id]!;
-    return ANTES_DE_EMBARALHAR.includes(j.raca!) && podeAgir(j);
+    return j.raca === 'zyrakianos' && podeAgir(j);
   });
   const vez = G.fila[0];
   if (vez === undefined) revelar(G, ctx, embaralhar, events);
-  else events.setActivePlayers({ value: { [vez]: G.jogadores[vez]!.raca === 'nymorianos' ? 'espiar' : 'separar' } });
+  else events.setActivePlayers({ value: { [vez]: 'separar' } });
 }
 
 /** Embaralha e revela. O voto separado fica por último e vale o dobro. */
@@ -167,18 +168,15 @@ function concluir(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: Event
   if (!G.resultado) events.setActivePlayers({ all: 'apuracao' });
 }
 
-/** Nymorianos: escolhe de quem ver o voto. */
-const espiar: MoveFn<EstadoJogo> = ({ G, playerID }, alvo: JogadorId) => {
-  const voto = G.segredo.votos[alvo];
-  if (!voto || alvo === playerID || G.jogadores[playerID]!.espiada) return INVALID_MOVE;
-  G.jogadores[playerID]!.espiada = { alvo, valor: voto.valor };
-};
-
-const fecharEspiada: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }) => {
-  if (!G.jogadores[playerID]!.espiada) return INVALID_MOVE;
-  G.jogadores[playerID]!.espiada = null;
-  G.fila.shift();
-  avancarAntes(G, ctx, random.Shuffle, events);
+/** Nymorianos: descartam uma carta da mão e sacam outra, uma vez por votação e antes do próprio voto. */
+const trocarVoto: MoveFn<EstadoJogo> = ({ G, playerID, random }, indice: number) => {
+  const j = G.jogadores[playerID]!;
+  if (!G.comHabilidades || j.raca !== 'nymorianos' || j.trocouVoto || G.segredo.votos[playerID]) return INVALID_MOVE;
+  if (!indiceValido(indice, j.mao)) return INVALID_MOVE;
+  G.descarteVotos.push(...j.mao.splice(indice, 1));
+  comprarVoto(G, playerID, random.Shuffle);
+  j.trocouVoto = true;
+  G.efeitos.push({ jogador: playerID, texto: 'trocou uma carta de voto da mão' });
 };
 
 /** Zyrakianos separam o próprio voto, que será revelado por último, em dobro. */
@@ -316,7 +314,8 @@ const encerrarTurno: MoveFn<EstadoJogo> = ({ G, events }) => {
 const secreta = (move: MoveFn<EstadoJogo>): LongFormMove<EstadoJogo> => ({ move, client: false, redact: true });
 
 export function visaoDoJogador(G: EstadoJogo, atual: JogadorId, playerID: JogadorId | null | undefined): VisaoJogo {
-  const { segredo, jogadores, ...publico } = G;
+  // O descarte de votos fica de fora: nele está a carta que os Nymorianos trocaram.
+  const { segredo, jogadores, descarteVotos: _, ...publico } = G;
   const racasAbertas = Object.values(jogadores).every((j) => j.raca !== null);
   return {
     ...publico,
@@ -372,7 +371,7 @@ export const criarJogo = ({ habilidades }: { habilidades: boolean }): Game<Estad
             habilidadeUsada: false,
             revelados: [],
             troca: null,
-            espiada: null,
+            trocouVoto: false,
           },
         ]),
       ),
@@ -414,8 +413,7 @@ export const criarJogo = ({ habilidades }: { habilidades: boolean }): Game<Estad
               reativar: secreta(reativar),
             },
           },
-          votar: { moves: { votar: secreta(votar) } },
-          espiar: { moves: { espiar: secreta(espiar), fecharEspiada: secreta(fecharEspiada) } },
+          votar: { moves: { votar: secreta(votar), trocarVoto: secreta(trocarVoto) } },
           separar: { moves: { separar: secreta(separar), naoSeparar: secreta(naoSeparar), reativar: secreta(reativar) } },
           habilidade: {
             moves: {

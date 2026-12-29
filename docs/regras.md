@@ -15,7 +15,7 @@ Base: Manual de Regras 1.1 e cartas do Protótipo V1. As regras ficam em `src/ga
 
 ## Habilidades
 
-Valem os textos das cartas do Protótipo V1 (decisão de Estevam em 29/12/2026).
+Valem os textos das cartas do Protótipo V1 (decisão de Estevam em 29/12/2026), exceto o dos Nymorianos, que ele trocou depois. A carta nova está em `public/cartas/racas/nymorianos.webp`.
 
 ### Definições de Estevam
 
@@ -26,6 +26,7 @@ Decididas em 29/12/2026, aplicadas no jogo e no manual 1.1.
 | Voto adversário (Elyndris e Dravenn) | O jogador que usa a habilidade escolhe quais das cartas reveladas são adversárias, como no manual 1.0 |
 | Elyndris | Usa depois da revelação: escolhe uma carta revelada que considere adversária, e ela vale o dobro |
 | Zyrakianos | Usa logo após a escolha dos votos e antes de embaralhar. A própria carta fica separada, é revelada depois das demais e vale o dobro |
+| Nymorianos | Nova habilidade permanente: "Após uma carta de projeto ter sido selecionada para a votação, você pode descartar uma carta de voto de sua mão e sacar uma nova do deck de cartas de votos". A troca é opcional. Substitui a de ver o voto de um jogador |
 | Thal'Kori | Saca as 2 cartas do baralho de Objetivos restantes. Com 6 jogadores, 18 cartas ficam nas mãos e sobram 6 |
 | Odrak | Repõe a mão imediatamente após usar a habilidade |
 | Kheltari | Escolhe a ordem em que os Projetos preteridos voltam ao topo do baralho |
@@ -43,6 +44,7 @@ O texto das cartas não resolve estes pontos. Estevam ainda não os confirmou, e
 | --- | --- |
 | Usos por votação | No máximo um por jogador, mesmo com reativação |
 | Reativação | Na hora em que o jogador poderia usar a habilidade. Cada Objetivo só pode ser revelado uma vez |
+| Troca dos Nymorianos | Uma vez por votação, em qualquer turno e antes de o próprio jogador votar. Os outros sabem que houve troca, mas não veem a carta descartada |
 | Baralho único de Objetivos (Thal'Kori) | Os específicos e os de categoria que sobram ficam misturados, então a carta nova pode ser de outro tipo |
 | Objetivo já revelado (Thal'Kori) | Não pode ser trocado |
 | Projeto substituído (Sythari) | Vai para o descarte depois do saque, então não pode voltar no mesmo saque. O não escolhido volta ao topo |
@@ -56,5 +58,6 @@ O manual 1.1 corrige os pontos do 1.0:
 - São 24 cartas de Objetivo, e não 26.
 - Projetos não têm valor. Os números de 1 a 3 só identificam cada Projeto dentro da sua categoria.
 - A quarta categoria se chama "Social", e não "Diplomacia".
-- Thal'Kori, Odrak, Nymorianos, Kheltari, Auraliths e Sythari usam os textos das cartas V1.
+- Thal'Kori, Odrak, Kheltari, Auraliths e Sythari usam os textos das cartas V1.
+- Os Nymorianos usam o novo texto definido por Estevam.
 - As considerações sobre habilidades trazem as definições de Estevam acima.
