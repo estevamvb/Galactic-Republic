@@ -208,6 +208,28 @@ describe('separar antes de embaralhar', () => {
     expect(daVotacao(p).at(2)).toBe(valor * 2);
   });
 
+  it('o mesmo voto separado pelas duas raças vale 4 vezes', () => {
+    for (let s = 0; s < 3000; s++) {
+      const p = criarPartida(2, `dobro${s}`, true);
+      const opcoes = p.bruto().jogadores;
+      const z = opcoes['0']!.opcoesRaca.indexOf('zyrakianos');
+      const e = opcoes['1']!.opcoesRaca.indexOf('elyndris');
+      if (z < 0 || e < 0) continue;
+      p.jogar('0', 'escolherRaca', z);
+      p.jogar('1', 'escolherRaca', e);
+      p.jogar('0', 'pautar', 0);
+      votarTodos(p, 2);
+      const { valor } = p.bruto().segredo.votos['0']!;
+      p.jogar('1', 'separar', '0');
+      expect(p.bruto().separados).toEqual({});
+      p.jogar('0', 'separar');
+      p.jogar('1', 'separar', '0');
+      expect(p.bruto().historico[0]!.votos.at(-1)).toBe(valor * 4);
+      return;
+    }
+    throw new Error('Nenhuma partida com as duas raças');
+  });
+
   it('não usar mantém a habilidade', () => {
     const p = comRaca('zyrakianos', '0', 3, semOutras);
     p.jogar('0', 'pautar', 0);

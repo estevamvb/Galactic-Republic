@@ -21,7 +21,7 @@ Valem os textos das cartas do Protótipo V1 (decisão de Estevam em 29/12/2026).
 
 Decididas em 29/12/2026, aplicadas no jogo e no manual 1.1.
 
-| Raça | Definição |
+| Raça ou situação | Definição |
 | --- | --- |
 | Elyndris | Usa logo após a escolha dos votos e antes de embaralhar. A carta de um adversário fica separada, é revelada depois das demais e vale o dobro |
 | Zyrakianos | O mesmo, com a própria carta |
@@ -30,6 +30,9 @@ Decididas em 29/12/2026, aplicadas no jogo e no manual 1.1.
 | Kheltari | Escolhe a ordem em que os Projetos preteridos voltam ao topo do baralho |
 | Kheltari e Sythari | Se faltarem cartas, sacam as que houver. Se houver descarte e o baralho ainda não tiver sido reembaralhado, embaralham o descarte e completam o saque |
 | Dravenn | O jogador julga quais votos são adversários. Arredonda para baixo: −3 vira −2 |
+| Várias habilidades na mesma votação | Decide primeiro o jogador da vez, depois os demais em sentido horário. As usadas antes de embaralhar vêm antes das usadas após a revelação |
+| Elyndris e Zyrakianos separam o mesmo voto | Ele vale 4 vezes o valor |
+| Momento da troca dos Thal'Kori | Antes de escolher o Projeto do turno. A carta impressa ainda diz "a qualquer momento no seu turno" |
 
 ### Definições provisórias
 
@@ -37,12 +40,10 @@ O texto das cartas não resolve estes pontos. Estevam ainda não os confirmou, e
 
 | Ponto | Como o protótipo resolve |
 | --- | --- |
-| Duas habilidades na mesma votação | Decide primeiro o jogador da vez, depois os demais em sentido horário, uma vez cada um. As usadas antes de embaralhar vêm antes das usadas após a revelação |
 | Usos por votação | No máximo um por jogador, mesmo com reativação |
 | Reativação | Na hora em que o jogador poderia usar a habilidade. Cada Objetivo só pode ser revelado uma vez |
 | Baralho único de Objetivos (Thal'Kori) | Os específicos e os de categoria que sobram ficam misturados, então a carta nova pode ser de outro tipo |
-| Momento da troca (Thal'Kori) | Antes de escolher o Projeto do turno, embora a carta diga "a qualquer momento no seu turno". Objetivo revelado não pode ser trocado |
-| Elyndris e Zyrakianos separam o mesmo voto | Dobra duas vezes: vale 4 vezes o valor |
+| Objetivo já revelado (Thal'Kori) | Não pode ser trocado |
 | Projeto substituído (Sythari) | Vai para o descarte depois do saque, então não pode voltar no mesmo saque. O não escolhido volta ao topo |
 | Auraliths | A anulação encerra a votação na hora, e a vez passa ao próximo jogador |
 | Vitória após troca de Objetivo | Conferida na apuração do turno, como no manual |
