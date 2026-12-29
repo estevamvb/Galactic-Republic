@@ -23,15 +23,16 @@ Decididas em 29/12/2026, aplicadas no jogo e no manual 1.1.
 
 | Raça ou situação | Definição |
 | --- | --- |
-| Elyndris | Usa logo após a escolha dos votos e antes de embaralhar. A carta de um adversário fica separada, é revelada depois das demais e vale o dobro |
-| Zyrakianos | O mesmo, com a própria carta |
+| Voto adversário (Elyndris e Dravenn) | O jogador que usa a habilidade escolhe quais das cartas reveladas são adversárias, como no manual 1.0 |
+| Elyndris | Usa depois da revelação: escolhe uma carta revelada que considere adversária, e ela vale o dobro |
+| Zyrakianos | Usa logo após a escolha dos votos e antes de embaralhar. A própria carta fica separada, é revelada depois das demais e vale o dobro |
 | Thal'Kori | Saca as 2 cartas do baralho de Objetivos restantes. Com 6 jogadores, 18 cartas ficam nas mãos e sobram 6 |
 | Odrak | Repõe a mão imediatamente após usar a habilidade |
 | Kheltari | Escolhe a ordem em que os Projetos preteridos voltam ao topo do baralho |
 | Kheltari e Sythari | Se faltarem cartas, sacam as que houver. Se houver descarte e o baralho ainda não tiver sido reembaralhado, embaralham o descarte e completam o saque |
-| Dravenn | O jogador julga quais votos são adversários. Arredonda para baixo: −3 vira −2 |
+| Dravenn | Arredonda para baixo: −3 vira −2 |
 | Várias habilidades na mesma votação | Decide primeiro o jogador da vez, depois os demais em sentido horário. As usadas antes de embaralhar vêm antes das usadas após a revelação |
-| Elyndris e Zyrakianos separam o mesmo voto | Ele vale 4 vezes o valor |
+| Elyndris escolhem a carta já dobrada pelos Zyrakianos | Ela vale 4 vezes o valor |
 | Momento da troca dos Thal'Kori | Antes de escolher o Projeto do turno. A carta impressa ainda diz "a qualquer momento no seu turno" |
 
 ### Definições provisórias

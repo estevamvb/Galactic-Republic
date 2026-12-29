@@ -82,20 +82,14 @@ function comReativacao(v: VisaoJogo, estilo: Estilo, jogada: Jogada | null, recu
   return ['reativar', fechados.find((i) => ok[i]) ?? fechados[0]];
 }
 
-/** Elyndris e Zyrakianos decidem com os votos ainda fechados. */
+/** Zyrakianos decidem com os votos ainda fechados. */
 function decidirSeparar(v: VisaoJogo, estilo: Estilo, sorteio: () => number): Jogada {
   const quer = interesse(v, v.projetoEmVotacao!) > 0;
-  const outros = Object.keys(v.jogadores).filter((j) => j !== v.meuId);
-  let jogada: Jogada | null = null;
-  if (estilo === 'aleatorio') {
-    if (sorteio() < 0.5) jogada = ['separar', outros[Math.floor(sorteio() * outros.length)]];
-  } else if (v.eu!.raca === 'zyrakianos') {
-    const voto = v.meuVoto!.valor;
-    if (quer ? voto >= 5 : estilo === 'opositor' && voto <= -7) jogada = ['separar'];
-  } else if (quer && v.propositor !== v.meuId) {
-    // Quem pautou o Projeto provavelmente votou a favor.
-    jogada = ['separar', v.propositor];
-  }
+  const voto = v.meuVoto!.valor;
+  let usar: boolean;
+  if (estilo === 'aleatorio') usar = sorteio() < 0.5;
+  else usar = quer ? voto >= 5 : estilo === 'opositor' && voto <= -7;
+  const jogada: Jogada | null = usar ? ['separar'] : null;
   return comReativacao(v, estilo, jogada, ['naoSeparar']);
 }
 

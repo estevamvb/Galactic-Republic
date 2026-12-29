@@ -113,19 +113,16 @@ function avancarAntes(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: E
   else events.setActivePlayers({ value: { [vez]: G.jogadores[vez]!.raca === 'nymorianos' ? 'espiar' : 'separar' } });
 }
 
-/** Embaralha e revela. Os votos separados ficam por último e valem o dobro. */
+/** Embaralha e revela. O voto separado fica por último e vale o dobro. */
 function revelar(G: EstadoJogo, ctx: Ctx, embaralhar: Embaralhar, events: Eventos) {
   const { votos } = G.segredo;
-  const comuns = ctx.playOrder.filter((j) => !G.separados[j]).map((j) => votos[j]!);
-  G.mesa = [
-    ...embaralhar(comuns).map((carta) => ({ carta, valor: carta.valor })),
-    ...Object.entries(G.separados).map(([dono, vezes]) => ({
-      carta: votos[dono]!,
-      valor: votos[dono]!.valor * 2 ** vezes,
-      dono,
-    })),
-  ];
-  G.separados = {};
+  const comuns = ctx.playOrder.filter((j) => j !== G.separado).map((j) => votos[j]!);
+  G.mesa = embaralhar(comuns).map((carta) => ({ carta, valor: carta.valor }));
+  if (G.separado !== null) {
+    const carta = votos[G.separado]!;
+    G.mesa.push({ carta, valor: carta.valor * 2, dono: G.separado });
+  }
+  G.separado = null;
   G.segredo.votos = {};
   G.fila = ordemDeDecisao(G, ctx);
   avancarFila(G, ctx, embaralhar, events);
@@ -184,20 +181,13 @@ const fecharEspiada: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events })
   avancarAntes(G, ctx, random.Shuffle, events);
 };
 
-/** Elyndris separam o voto de um adversário; Zyrakianos, o próprio. Ele será revelado por último, em dobro. */
-const separar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }, alvo?: JogadorId) => {
+/** Zyrakianos separam o próprio voto, que será revelado por último, em dobro. */
+const separar: MoveFn<EstadoJogo> = ({ G, ctx, playerID, random, events }) => {
   const j = G.jogadores[playerID]!;
-  if (G.fila[0] !== playerID || j.habilidadeUsada) return INVALID_MOVE;
-  const proprio = j.raca === 'zyrakianos';
-  const dono = proprio ? playerID : alvo;
-  if (dono === undefined || !G.segredo.votos[dono] || (!proprio && dono === playerID)) return INVALID_MOVE;
+  if (G.fila[0] !== playerID || j.raca !== 'zyrakianos' || j.habilidadeUsada) return INVALID_MOVE;
   j.habilidadeUsada = true;
-  G.separados[dono] = (G.separados[dono] ?? 0) + 1;
-  G.efeitos.push(
-    proprio
-      ? { jogador: playerID, texto: 'separou o próprio voto para valer o dobro' }
-      : { jogador: playerID, texto: 'separou, para valer o dobro, o voto de', alvo: dono },
-  );
+  G.separado = playerID;
+  G.efeitos.push({ jogador: playerID, texto: 'separou o próprio voto para valer o dobro' });
   G.fila.shift();
   avancarAntes(G, ctx, random.Shuffle, events);
 };
@@ -390,7 +380,7 @@ export const criarJogo = ({ habilidades }: { habilidades: boolean }): Game<Estad
       descarteProjetos: [],
       aprovados: [],
       projetoEmVotacao: null,
-      separados: {},
+      separado: null,
       mesa: [],
       fila: [],
       efeitos: [],

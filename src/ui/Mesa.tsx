@@ -251,7 +251,7 @@ export function Historico({ v, nome }: { v: VisaoJogo; nome: (j: JogadorId) => s
             <strong>{projeto(r.projeto).nome}</strong>, pautado por {nome(r.propositor)}: {r.votos.map(comSinal).join(', ')}
             {r.bonus > 0 && `, bônus ${comSinal(r.bonus)}`}. Total {comSinal(r.total)},{' '}
             <span className={r.aprovado ? 'sim' : 'nao'}>{r.anulada ? 'votação anulada' : r.aprovado ? 'aprovado' : 'rejeitado'}</span>.
-            {r.efeitos.map((e) => ` ${nome(e.jogador)} ${e.texto}${e.alvo === undefined ? '' : ` ${nome(e.alvo)}`}.`)}
+            {r.efeitos.map((e) => ` ${nome(e.jogador)} ${e.texto}.`)}
           </li>
         ))}
       </ol>

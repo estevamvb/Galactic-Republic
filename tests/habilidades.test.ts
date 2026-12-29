@@ -5,7 +5,7 @@ import { criarPartida, gerador, simular } from './partida';
 type Partida = ReturnType<typeof criarPartida>;
 
 /** Procura uma partida em que o jogador `dono` recebe a raça e os outros ficam sem as raças de `evitar`. */
-function comRaca(raca: string, dono = '0', n = 3, evitar: string[] = ['nymorianos', 'kheltari', 'elyndris', 'zyrakianos']): Partida {
+function comRaca(raca: string, dono = '0', n = 3, evitar: string[] = ['nymorianos', 'kheltari', 'zyrakianos']): Partida {
   for (let s = 0; s < 3000; s++) {
     const p = criarPartida(n, `${raca}${s}`, true);
     const opcoes = Object.entries(p.bruto().jogadores).map(([j, { opcoesRaca }]) =>
@@ -47,9 +47,9 @@ describe('valores', () => {
 });
 
 describe('habilidades após a revelação', () => {
-  it.each(['terraqueos', 'varkhianos'])('%s muda um voto e gasta a habilidade', (raca) => {
+  it.each(['terraqueos', 'varkhianos', 'elyndris'])('%s muda um voto e gasta a habilidade', (raca) => {
     const p = naJanela(raca);
-    const i = p.bruto().mesa.findIndex((v) => (raca === 'terraqueos' ? v.valor < 0 : v.valor > 0));
+    const i = p.bruto().mesa.findIndex((v) => (raca === 'terraqueos' ? v.valor < 0 : raca === 'elyndris' || v.valor > 0));
     const antes = p.bruto().mesa[i]!.valor;
     p.jogar('0', 'usarHabilidade', [i]);
     expect(p.bruto().jogadores['0']!.habilidadeUsada).toBe(true);
@@ -128,7 +128,7 @@ describe('habilidades permanentes', () => {
   });
 
   it('Nymorianos veem um voto que ninguém mais vê, sem gastar a habilidade', () => {
-    const p = comRaca('nymorianos', '1', 3, ['kheltari', 'elyndris', 'zyrakianos']);
+    const p = comRaca('nymorianos', '1', 3, ['kheltari', 'zyrakianos']);
     p.jogar('0', 'pautar', 0);
     votarTodos(p);
     const voto = p.bruto().segredo.votos['2']!;
@@ -182,10 +182,9 @@ describe("Thal'Kori e reativação", () => {
 
 describe('separar antes de embaralhar', () => {
   const daVotacao = (p: Partida) => p.bruto().historico.at(-1)?.votos ?? p.bruto().mesa.map((v) => v.valor);
-  const semOutras = ['nymorianos', 'kheltari', 'elyndris', 'zyrakianos'];
 
   it('Zyrakianos dobram o próprio voto, revelado por último', () => {
-    const p = comRaca('zyrakianos', '0', 3, semOutras);
+    const p = comRaca('zyrakianos');
     p.jogar('0', 'pautar', 0);
     votarTodos(p);
     const { valor } = p.bruto().segredo.votos['0']!;
@@ -196,19 +195,7 @@ describe('separar antes de embaralhar', () => {
     expect(p.bruto().jogadores['0']!.habilidadeUsada).toBe(true);
   });
 
-  it('Elyndris dobram o voto de um adversário, nunca o próprio', () => {
-    const p = comRaca('elyndris', '1', 3, semOutras);
-    p.jogar('0', 'pautar', 0);
-    votarTodos(p);
-    const { valor } = p.bruto().segredo.votos['2']!;
-    p.jogar('1', 'separar', '1');
-    expect(p.bruto().jogadores['1']!.habilidadeUsada).toBe(false);
-    expect(p.ver('1').meuVoto!.valor).toBe(p.bruto().segredo.votos['1']!.valor);
-    p.jogar('1', 'separar', '2');
-    expect(daVotacao(p).at(2)).toBe(valor * 2);
-  });
-
-  it('o mesmo voto separado pelas duas raças vale 4 vezes', () => {
+  it('Elyndris agem só depois da revelação e podem dobrar de novo o voto dos Zyrakianos', () => {
     for (let s = 0; s < 3000; s++) {
       const p = criarPartida(2, `dobro${s}`, true);
       const opcoes = p.bruto().jogadores;
@@ -220,10 +207,15 @@ describe('separar antes de embaralhar', () => {
       p.jogar('0', 'pautar', 0);
       votarTodos(p, 2);
       const { valor } = p.bruto().segredo.votos['0']!;
-      p.jogar('1', 'separar', '0');
-      expect(p.bruto().separados).toEqual({});
+      expect(p.bruto().fila).toEqual(['0']);
+      p.jogar('1', 'separar');
+      p.jogar('1', 'usarHabilidade', [0]);
+      expect(p.bruto().mesa).toEqual([]);
       p.jogar('0', 'separar');
-      p.jogar('1', 'separar', '0');
+      expect(p.bruto().mesa.at(-1)).toMatchObject({ valor: valor * 2, dono: '0' });
+      p.jogar('1', 'usarHabilidade', [0, 1]);
+      expect(p.bruto().jogadores['1']!.habilidadeUsada).toBe(false);
+      p.jogar('1', 'usarHabilidade', [1]);
       expect(p.bruto().historico[0]!.votos.at(-1)).toBe(valor * 4);
       return;
     }
@@ -231,7 +223,7 @@ describe('separar antes de embaralhar', () => {
   });
 
   it('não usar mantém a habilidade', () => {
-    const p = comRaca('zyrakianos', '0', 3, semOutras);
+    const p = comRaca('zyrakianos');
     p.jogar('0', 'pautar', 0);
     votarTodos(p);
     p.jogar('0', 'naoSeparar');

@@ -58,7 +58,7 @@ export const OBJETIVOS_CATEGORIA: Objetivo[] = (Object.keys(CATEGORIAS) as Categ
 export const RACAS: Raca[] = [
   { id: 'terraqueos', nome: 'Terráqueos', habilidade: 'Altere uma carta de voto de Negativa para Positiva.' },
   { id: 'varkhianos', nome: 'Varkhianos', habilidade: 'Altere uma carta de voto de Positiva para Negativa.' },
-  { id: 'elyndris', nome: 'Elyndris', habilidade: 'Dobre uma carta de voto adversária: separe-a antes de embaralhar.' },
+  { id: 'elyndris', nome: 'Elyndris', habilidade: 'Dobre uma carta de voto adversária, escolhida entre as reveladas.' },
   {
     id: 'thal-kori',
     nome: "Thal'Kori",

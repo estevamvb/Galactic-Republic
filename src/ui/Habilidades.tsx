@@ -12,6 +12,7 @@ type Nome = (j: JogadorId) => string;
 const INSTRUCAO: Record<string, string> = {
   terraqueos: 'Escolha um voto negativo para virar positivo.',
   varkhianos: 'Escolha um voto positivo para virar negativo.',
+  elyndris: 'Escolha, entre os votos revelados, um que você declara adversário. Ele passa a valer o dobro.',
   odrak: 'Escolha o voto que sai e depois a carta da sua mão que entra.',
   morvaks: 'Escolha o voto que sai da votação.',
   dravenn: 'Marque os votos que você declara adversários. Cada um cai pela metade, arredondado para baixo.',
@@ -25,8 +26,7 @@ export function Efeitos({ efeitos, nome }: { efeitos: Efeito[]; nome: Nome }) {
     <ul className="efeitos">
       {efeitos.map((e, i) => (
         <li key={i}>
-          {nome(e.jogador)} {e.texto}
-          {e.alvo !== undefined && ` ${nome(e.alvo)}`}.
+          {nome(e.jogador)} {e.texto}.
         </li>
       ))}
     </ul>
@@ -154,34 +154,24 @@ export function Reativar({ v, jogar }: { v: VisaoJogo; jogar: Jogar }) {
   );
 }
 
-/** Elyndris e Zyrakianos: separar um voto fechado para valer o dobro. */
+/** Zyrakianos: separar o próprio voto, ainda fechado, para valer o dobro. */
 export function Separar({ v, souEu, nome, jogar }: { v: VisaoJogo; souEu: boolean; nome: Nome; jogar: Jogar }) {
-  if (!souEu) return <h2>{nome(v.fila[0]!)} decide se separa um voto</h2>;
+  if (!souEu) return <h2>{nome(v.fila[0]!)} decide se separa o próprio voto</h2>;
   const eu = v.eu!;
-  const proprio = eu.raca === 'zyrakianos';
   return (
     <>
-      <h2>{proprio ? 'Separar o seu voto para valer o dobro?' : 'Separar o voto de um adversário para valer o dobro?'}</h2>
-      <p>O voto separado é revelado depois dos outros, e todos saberão de quem ele é.</p>
+      <h2>Separar o seu voto para valer o dobro?</h2>
+      <p>O voto separado é revelado depois dos outros, e todos saberão que ele é seu.</p>
       <p>Em votação: {projeto(v.projetoEmVotacao!).nome}</p>
       {v.meuVoto && <CartaDeVoto carta={v.meuVoto} />}
       <Efeitos efeitos={v.efeitos} nome={nome} />
       {eu.habilidadeUsada && <Reativar v={v} jogar={jogar} />}
       <div className="acoes">
-        {!eu.habilidadeUsada &&
-          (proprio ? (
-            <button className="principal" onClick={() => jogar('separar')}>
-              Separar meu voto
-            </button>
-          ) : (
-            Object.keys(v.jogadores)
-              .filter((j) => j !== v.meuId)
-              .map((j) => (
-                <button key={j} className="principal" onClick={() => jogar('separar', j)}>
-                  {nome(j)}
-                </button>
-              ))
-          ))}
+        {!eu.habilidadeUsada && (
+          <button className="principal" onClick={() => jogar('separar')}>
+            Separar meu voto
+          </button>
+        )}
         <button onClick={() => jogar('naoSeparar')}>Não usar agora</button>
       </div>
     </>

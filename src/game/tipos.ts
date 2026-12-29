@@ -32,15 +32,13 @@ export interface Raca {
 export interface VotoNaMesa {
   carta: CartaVoto;
   valor: number;
-  /** Preenchido só em voto separado para valer o dobro, que todos sabem de quem é. */
+  /** Preenchido só no voto separado pelos Zyrakianos, que todos sabem de quem é. */
   dono?: JogadorId;
 }
 
 export interface Efeito {
   jogador: JogadorId;
   texto: string;
-  /** Jogador citado no fim do texto. */
-  alvo?: JogadorId;
 }
 
 export interface Jogador {
@@ -108,8 +106,8 @@ export interface EstadoJogo {
   descarteProjetos: string[];
   aprovados: string[];
   projetoEmVotacao: string | null;
-  /** Votos separados antes de embaralhar e quantas vezes cada um dobra. */
-  separados: Record<JogadorId, number>;
+  /** Zyrakianos: dono do voto separado antes de embaralhar, que vale o dobro. */
+  separado: JogadorId | null;
   /** Votos revelados, enquanto as habilidades são resolvidas. */
   mesa: VotoNaMesa[];
   /** Quem ainda pode usar habilidade nesta votação, na ordem de decisão. */
@@ -147,7 +145,7 @@ export interface VisaoJogo {
   descarteProjetos: string[];
   aprovados: string[];
   projetoEmVotacao: string | null;
-  separados: Record<JogadorId, number>;
+  separado: JogadorId | null;
   mesa: VotoNaMesa[];
   fila: JogadorId[];
   efeitos: Efeito[];
